@@ -69,7 +69,7 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
         </dependency>
-        <!-- Thymeleaf (Step 3): server-side HTML templates for the portfolio page.
+        <!-- Thymeleaf: server-side HTML templates for the login page and the dashboard.
              It escapes all text by default, which protects against XSS. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -79,6 +79,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Login with Google: Spring Security + the OAuth2 client that talks to Google -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
         </dependency>
         <!-- PostgreSQL driver -->
         <dependency>
@@ -98,6 +103,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- "Pretend this user is logged in" for MockMvc tests -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Testcontainers: a fresh, throwaway PostgreSQL in Docker for every test run -->

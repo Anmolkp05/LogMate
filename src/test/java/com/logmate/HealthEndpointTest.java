@@ -10,10 +10,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Health checks must be public (Render and the pinger have no key) but reveal nothing else. */
+/** Health checks must be public (Render and the pinger have no login) but reveal nothing else. */
 class HealthEndpointTest extends IntegrationTest {
 
-    @ParameterizedTest(name = "{0} is UP without a key")
+    @ParameterizedTest(name = "{0} is UP without a login")
     @ValueSource(strings = {"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness"})
     void healthEndpointsArePublic(String path) throws Exception {
         mvc.perform(get(path))
@@ -31,13 +31,14 @@ class HealthEndpointTest extends IntegrationTest {
     @ParameterizedTest(name = "{0} is locked")
     @ValueSource(strings = {"/actuator", "/actuator/env", "/actuator/beans", "/actuator/heapdump",
             "/actuator/configprops", "/actuator/healthz"})
-    void otherActuatorEndpointsNeedTheKey(String path) throws Exception {
-        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+    void otherActuatorEndpointsNeedALogin(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(redirectedUrl("/"));
     }
 
-    @ParameterizedTest(name = "{0} is not exposed even with the key")
+    @ParameterizedTest(name = "{0} is not exposed even with a login")
     @ValueSource(strings = {"/actuator/env", "/actuator/beans", "/actuator/heapdump", "/actuator/configprops"})
     void sensitiveActuatorEndpointsAreNotExposedAtAll(String path) throws Exception {
-        mvc.perform(get(path).header("Authorization", "Bearer " + API_KEY)).andExpect(status().isNotFound());
+        createOwner();
+        mvc.perform(get(path).with(owner())).andExpect(status().isNotFound());
     }
 }

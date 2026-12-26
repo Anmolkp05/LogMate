@@ -27,18 +27,18 @@ class EntryApiTest extends IntegrationTest {
 
     private ResultActions post(String json) throws Exception {
         return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(BASE)
-                .header("Authorization", "Bearer " + API_KEY)
+                .with(owner())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private ResultActions put(long id, String json) throws Exception {
         return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(BASE + "/" + id)
-                .header("Authorization", "Bearer " + API_KEY)
+                .with(owner())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private ResultActions getPath(String path) throws Exception {
-        return mvc.perform(get(path).header("Authorization", "Bearer " + API_KEY));
+        return mvc.perform(get(path).with(owner()));
     }
 
     private long createdId(String json) throws Exception {
@@ -233,10 +233,10 @@ class EntryApiTest extends IntegrationTest {
         @Test
         void deleteRemovesTheEntry() throws Exception {
             long id = createdId("{\"type\":\"PROJECT\",\"title\":\"bye\"}");
-            mvc.perform(delete(BASE + "/" + id).header("Authorization", "Bearer " + API_KEY))
+            mvc.perform(delete(BASE + "/" + id).with(owner()))
                     .andExpect(status().isNoContent());
             getPath(BASE + "/" + id).andExpect(status().isNotFound());
-            mvc.perform(delete(BASE + "/" + id).header("Authorization", "Bearer " + API_KEY))
+            mvc.perform(delete(BASE + "/" + id).with(owner()))
                     .andExpect(status().isNotFound());
         }
     }

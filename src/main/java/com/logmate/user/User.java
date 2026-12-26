@@ -15,9 +15,6 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 40)
-    private String username;
-
     @Column(nullable = false, length = 100)
     private String name;
 
@@ -36,14 +33,11 @@ public class User {
         // JPA needs an empty constructor
     }
 
-    public User(String username, String name, String headline) {
-        this.username = username;
+    public User(String name) {
         this.name = name;
-        this.headline = headline;
     }
 
     public Long getId() { return id; }
-    public String getUsername() { return username; }
     public String getName() { return name; }
     public String getHeadline() { return headline; }
     public Instant getCreatedAt() { return createdAt; }

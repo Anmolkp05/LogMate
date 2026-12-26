@@ -1,5 +1,6 @@
 package com.logmate.support;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -8,6 +9,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.util.List;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * Base class for tests that need the whole app plus a real database.
@@ -26,9 +35,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 public abstract class IntegrationTest {
 
-    /** Same value as logmate.api-key in application-test.properties. */
-    protected static final String API_KEY = "test-key-0123456789abcdef";
-    protected static final String OWNER = "anmol";
+    /** The user that most tests work as. Set by createOwner(). */
+    protected long ownerId;
 
     @Autowired
     protected MockMvc mvc;
@@ -42,14 +50,35 @@ public abstract class IntegrationTest {
         jdbc.execute("TRUNCATE entries, users RESTART IDENTITY CASCADE");
     }
 
-    /** Inserts the owner user directly in SQL, so tests don't depend on the user API. */
-    protected long createOwner() {
-        return createUser(OWNER);
+    /** Tests that call the MCP tools directly log in on this thread, so undo that for the next test. */
+    @AfterEach
+    void logOut() {
+        SecurityContextHolder.clearContext();
     }
 
-    protected long createUser(String username) {
-        return jdbc.queryForObject(
-                "INSERT INTO users (username, name, headline) VALUES (?, ?, ?) RETURNING id",
-                Long.class, username, "Test " + username, "Tester");
+    protected long createOwner() {
+        ownerId = createUser("Anmol");
+        return ownerId;
+    }
+
+    /** Inserts a user directly in SQL, so tests don't need a Google login. */
+    protected long createUser(String name) {
+        return jdbc.queryForObject("INSERT INTO users (name, headline) VALUES (?, 'Tester') RETURNING id",
+                Long.class, name);
+    }
+
+    /** For MockMvc requests: "this request comes from the browser of a logged-in user". */
+    protected static RequestPostProcessor as(long userId) {
+        return request -> csrf().postProcessRequest(user(String.valueOf(userId)).postProcessRequest(request));
+    }
+
+    protected RequestPostProcessor owner() {
+        return as(ownerId);
+    }
+
+    /** For direct calls to the MCP tools, which don't go through a request. */
+    protected static void logInOnThisThread(long userId) {
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(String.valueOf(userId), null, List.of()));
     }
 }

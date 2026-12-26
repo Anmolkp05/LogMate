@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My diary - LogMate</title>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main class="card">
+    <h1 th:text="|Hello, ${name}|">Hello</h1>
+    <p>You are logged in. Your tasks, achievements and diary will appear here.</p>
+    <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Log out</button>
+    </form>
+</main>
+</body>
+</html>

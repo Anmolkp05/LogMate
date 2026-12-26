@@ -29,12 +29,12 @@ class ProfileApiTest extends IntegrationTest {
     }
 
     private ResultActions patchProfile(String json) throws Exception {
-        return mvc.perform(patch("/api/me/profile").header("Authorization", "Bearer " + API_KEY)
+        return mvc.perform(patch("/api/me/profile").with(owner())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private ResultActions getProfile() throws Exception {
-        return mvc.perform(get("/api/me/profile").header("Authorization", "Bearer " + API_KEY));
+        return mvc.perform(get("/api/me/profile").with(owner()));
     }
 
     @Test
@@ -91,10 +91,10 @@ class ProfileApiTest extends IntegrationTest {
     }
 
     @Test
-    void readingAndEditingNeedTheKey() throws Exception {
+    void readingAndEditingNeedALogin() throws Exception {
         mvc.perform(get("/api/me/profile")).andExpect(status().isUnauthorized());
         mvc.perform(patch("/api/me/profile").contentType(MediaType.APPLICATION_JSON).content("{\"about\":\"hacked\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
         getProfile().andExpect(jsonPath("$.profile.about").doesNotExist());
     }
 }

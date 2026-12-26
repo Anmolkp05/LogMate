@@ -13,7 +13,6 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.util.ClassUtils;
@@ -28,7 +27,6 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,12 +38,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * through every door. Each try must look like "not found", and Arjun's rows must
  * stay exactly the same.
  *
- * There is no login yet, so CurrentUser is replaced by a mock that says "this is Riya".
+ * GoogleLoginTest checks that the real login gives each person their own user id.
  */
 class IsolationTest extends IntegrationTest {
-
-    @MockitoBean
-    CurrentUser currentUser;
 
     @Autowired
     DiaryTools tools;
@@ -63,7 +58,7 @@ class IsolationTest extends IntegrationTest {
         riya = createUser("riya");
         arjunsEntry = insertTask(arjun, "Arjun's secret");
         insertTask(riya, "Riya's task");
-        when(currentUser.id()).thenReturn(riya);
+        logInOnThisThread(riya);
     }
 
     // ---------- Door 1: the REST API ----------
@@ -122,7 +117,7 @@ class IsolationTest extends IntegrationTest {
                     .extracting(EntryResponse::title).containsExactly("Riya's task"),
             "add_entry", (t, id) -> t.addEntry(EntryType.LEARNING, "Riya learned Flyway",
                     null, null, null, null, null, null, null),
-            "get_profile", (t, id) -> assertThat(t.getProfile().username()).isEqualTo("riya"),
+            "get_profile", (t, id) -> assertThat(t.getProfile().name()).isEqualTo("riya"),
             "update_profile", (t, id) -> t.updateProfile("Riya", null, "I am Riya",
                     null, null, null, null, null, null, null)));
 
@@ -165,7 +160,7 @@ class IsolationTest extends IntegrationTest {
     }
 
     private ResultActions call(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.header("Authorization", "Bearer " + API_KEY).contentType(MediaType.APPLICATION_JSON));
+        return mvc.perform(request.with(as(riya)).contentType(MediaType.APPLICATION_JSON));
     }
 
     private long insertTask(long userId, String title) {
