@@ -42,21 +42,15 @@ public class ApiKeyFilter extends OncePerRequestFilter {
 
     /**
      * Paths anyone may open without the key. Each entry matches itself and
-     * everything below it: "/api/public" matches "/api/public/anmol/entries".
+     * everything below it: "/actuator/health" matches "/actuator/health/liveness".
      */
     static final List<String> PUBLIC_PATHS = List.of(
-            "/api/public",       // read-only public API (only public entries)
             "/actuator/health",  // "are you alive?" checks from Render and the keep-awake pinger
-            "/css",              // portfolio styles
-            "/js",               // portfolio scripts
-            "/images",           // portfolio images
-            "/fonts",            // self-hosted fonts
             "/error"             // Spring's error page, so errors render as JSON, not 401
     );
 
-    /** Exact paths (not prefixes) anyone may open. "/" must be exact, or it would match everything. */
+    /** Exact paths (not prefixes) anyone may open. */
     static final List<String> PUBLIC_EXACT_PATHS = List.of(
-            "/",                 // the portfolio homepage
             "/favicon.ico"
     );
 

@@ -23,10 +23,6 @@ public interface EntryRepository extends Repository<Entry, Long> {
 
     List<Entry> findByUserIdAndTypeOrderByEntryDateDescIdDesc(Long userId, EntryType type);
 
-    List<Entry> findByUserIdAndIsPublicTrueOrderByEntryDateDescIdDesc(Long userId);
-
-    List<Entry> findByUserIdAndTypeAndIsPublicTrueOrderByEntryDateDescIdDesc(Long userId, EntryType type);
-
     // Look up by id AND owner, so one user can never touch another user's entry
     Optional<Entry> findByIdAndUserId(Long id, Long userId);
 }

@@ -20,8 +20,7 @@ import java.util.List;
  * Claude's MCP tools call this service directly (they never pass through a controller),
  * so this is the one place where every caller gets the same checks.
  *
- * Private methods take a userId, which comes from CurrentUser. Only listPublic takes
- * a username, because visitors open a public page by its username.
+ * Every method takes a userId, which comes from CurrentUser.
  */
 @Service
 @Validated
@@ -48,15 +47,6 @@ public class EntryService {
         return type == null
                 ? entries.findByUserIdOrderByEntryDateDescIdDesc(userId)
                 : entries.findByUserIdAndTypeOrderByEntryDateDescIdDesc(userId, type);
-    }
-
-    /** Only public entries: this is what the portfolio website shows. */
-    @Transactional(readOnly = true)
-    public List<Entry> listPublic(String username, EntryType type) {
-        Long userId = userService.getByUsername(username).getId();
-        return type == null
-                ? entries.findByUserIdAndIsPublicTrueOrderByEntryDateDescIdDesc(userId)
-                : entries.findByUserIdAndTypeAndIsPublicTrueOrderByEntryDateDescIdDesc(userId, type);
     }
 
     @Transactional(readOnly = true)

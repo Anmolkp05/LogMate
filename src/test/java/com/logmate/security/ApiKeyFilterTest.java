@@ -141,15 +141,15 @@ class ApiKeyFilterTest {
     class PublicPaths {
 
         @ParameterizedTest(name = "{0} is public")
-        @ValueSource(strings = {"/", "/favicon.ico", "/css/portfolio.css", "/api/public", "/api/public/anmol/entries", "/actuator/health", "/actuator/health/liveness", "/error"})
+        @ValueSource(strings = {"/favicon.ico", "/actuator/health", "/actuator/health/liveness", "/error"})
         void openWithoutKey(String path) throws Exception {
             assertThat(run(request("GET", path)).passed()).isTrue();
         }
 
         @ParameterizedTest(name = "{0} is NOT public")
-        @ValueSource(strings = {"/api/publicity", "/api/public-secret", "/api", "/api/me/entries", "/errors", "/actuator/healthx", "/actuator/env", "/cssx", "/favicon.ico/x", "/mcp"})
+        @ValueSource(strings = {"/", "/api/public", "/api", "/api/me/entries", "/errors", "/actuator/healthx", "/actuator/env", "/cssx", "/favicon.ico/x", "/mcp"})
         void lookalikePathsAreNotPublic(String path) throws Exception {
-            // "/api/publicity" starts with the TEXT "/api/public" but is a different path.
+            // "/errors" starts with the TEXT "/error" but is a different path.
             assertThat(run(request("GET", path)).passed()).isFalse();
         }
 
@@ -172,10 +172,10 @@ class ApiKeyFilterTest {
 
         @Test
         void joinsServletPathAndPathInfo() {
-            MockHttpServletRequest r = new MockHttpServletRequest("GET", "/app/api/public/x");
+            MockHttpServletRequest r = new MockHttpServletRequest("GET", "/app/api/me/x");
             r.setServletPath("/api");
-            r.setPathInfo("/public/x");
-            assertThat(ApiKeyFilter.normalizedPath(r)).isEqualTo("/api/public/x");
+            r.setPathInfo("/me/x");
+            assertThat(ApiKeyFilter.normalizedPath(r)).isEqualTo("/api/me/x");
         }
 
         @Test
