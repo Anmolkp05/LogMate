@@ -25,14 +25,13 @@ public final class EntryDtos {
             @NotBlank @Size(max = 200) String title,
             @Size(max = 5000) String description,
             // Only real web links. Blocks "javascript:..." links, which would run code
-            // in a visitor's browser when shown on the portfolio page (an XSS attack).
+            // in the browser when someone clicks them on the dashboard (an XSS attack).
             @Size(max = 500)
             @Pattern(regexp = "^https?://\\S+$", flags = Pattern.Flag.CASE_INSENSITIVE,
                      message = "must be a web address starting with http:// or https://")
             String link,
             @Size(max = 20) List<@NotBlank @Size(max = 40) String> tags,
             TaskStatus status,
-            Boolean isPublic,
             LocalDate entryDate,
             @Size(max = 50) Map<String, Object> extra) {}
 
@@ -44,7 +43,6 @@ public final class EntryDtos {
             String link,
             List<String> tags,
             TaskStatus status,
-            boolean isPublic,
             LocalDate entryDate,
             Map<String, Object> extra,
             Instant createdAt,
@@ -52,7 +50,7 @@ public final class EntryDtos {
 
         public static EntryResponse from(Entry e) {
             return new EntryResponse(e.getId(), e.getType(), e.getTitle(), e.getDescription(),
-                    e.getLink(), List.copyOf(e.getTags()), e.getStatus(), e.isPublic(),
+                    e.getLink(), List.copyOf(e.getTags()), e.getStatus(),
                     e.getEntryDate(), readOnlyCopy(e.getExtra()), e.getCreatedAt(), e.getUpdatedAt());
         }
 

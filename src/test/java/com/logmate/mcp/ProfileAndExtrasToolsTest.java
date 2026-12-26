@@ -17,7 +17,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** The profile tools, and the portfolio extras (links, highlights, featured) on project entries. */
+/** The profile tools, and the extras (links, highlights) on project entries. */
 @SuppressWarnings("unchecked")
 class ProfileAndExtrasToolsTest extends IntegrationTest {
 
@@ -68,36 +68,34 @@ class ProfileAndExtrasToolsTest extends IntegrationTest {
     @Test
     void projectExtrasAreStored() {
         EntryResponse e = tools.addEntry(EntryType.PROJECT, "UltraLab", null, "https://github.com/x/backend",
-                List.of("spring-boot"), true, "2025-05-01", null,
+                List.of("spring-boot"), "2025-05-01", null,
                 List.of(new Profile.Link("Live demo", "https://demo.example.com")),
-                List.of("Built RBAC with Spring Security", "  "), true);
+                List.of("Built RBAC with Spring Security", "  "));
 
-        assertThat(e.extra()).containsEntry("featured", true);
         assertThat((List<Object>) e.extra().get("highlights")).containsExactly("Built RBAC with Spring Security");
         assertThat((List<Object>) e.extra().get("links")).containsExactly(Map.of("label", "Live demo", "url", "https://demo.example.com"));
     }
 
     @Test
     void updateEntryKeepsExtrasUnlessReplaced() {
-        EntryResponse e = tools.addEntry(EntryType.PROJECT, "P", null, null, null, true, null, null,
-                null, List.of("point one"), true);
-        EntryResponse u = tools.updateEntry(e.id(), "P2", null, null, null, null, null, null, null, null, false);
+        EntryResponse e = tools.addEntry(EntryType.PROJECT, "P", null, null, null, null, null,
+                null, List.of("point one"));
+        EntryResponse u = tools.updateEntry(e.id(), "P2", null, null, null, null, null, null, null);
 
         assertThat((List<Object>) u.extra().get("highlights")).containsExactly("point one");
-        assertThat(u.extra()).containsEntry("featured", false);
     }
 
     @Test
     void unsafeOrTooManyExtrasAreRejected() {
-        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "P", null, null, null, true, null, null,
-                List.of(new Profile.Link("x", "javascript:alert(1)")), null, null))
+        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "P", null, null, null, null, null,
+                List.of(new Profile.Link("x", "javascript:alert(1)")), null))
                 .isInstanceOf(ConstraintViolationException.class);
         List<Profile.Link> six = java.util.stream.IntStream.range(0, 6)
                 .mapToObj(i -> new Profile.Link("l" + i, "https://x.com/" + i)).toList();
-        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "P", null, null, null, true, null, null, six, null, null))
+        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "P", null, null, null, null, null, six, null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "P", null, null, null, true, null, null, null,
-                List.of("x".repeat(301)), null))
+        assertThatThrownBy(() -> tools.addEntry(EntryType.PROJECT, "P", null, null, null, null, null, null,
+                List.of("x".repeat(301))))
                 .isInstanceOf(BadRequestException.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM entries", Integer.class)).isZero();
     }

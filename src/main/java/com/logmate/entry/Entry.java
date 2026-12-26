@@ -48,9 +48,6 @@ public class Entry {
     @Column(length = 20)
     private TaskStatus status;
 
-    @Column(name = "is_public", nullable = false)
-    private boolean isPublic;
-
     @Column(name = "entry_date", nullable = false)
     private LocalDate entryDate = LocalDate.now();
 
@@ -85,7 +82,6 @@ public class Entry {
     public String getLink() { return link; }
     public List<String> getTags() { return tags; }
     public TaskStatus getStatus() { return status; }
-    public boolean isPublic() { return isPublic; }
     public LocalDate getEntryDate() { return entryDate; }
     public Map<String, Object> getExtra() { return extra; }
     public Instant getCreatedAt() { return createdAt; }
@@ -97,7 +93,6 @@ public class Entry {
     public void setLink(String link) { this.link = link; }
     public void setTags(List<String> tags) { this.tags = tags == null ? new ArrayList<>() : new ArrayList<>(tags); }
     public void setStatus(TaskStatus status) { this.status = status; }
-    public void setPublic(boolean isPublic) { this.isPublic = isPublic; }
     public void setEntryDate(LocalDate entryDate) { this.entryDate = entryDate == null ? LocalDate.now() : entryDate; }
     public void setExtra(Map<String, Object> extra) { this.extra = extra == null ? new HashMap<>() : new HashMap<>(extra); }
 }

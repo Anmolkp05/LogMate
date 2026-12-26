@@ -66,10 +66,9 @@ public class DiaryTools {
             description = """
                     Add a new item to the user's LogMate log. Use type PROJECT for something they built, \
                     ACHIEVEMENT for an award/certificate/win, LEARNING for something they learned (daily log), \
-                    TASK for a todo. Projects, achievements and learnings are usually public (shown on the \
-                    portfolio); tasks are usually private. For projects, put the main link (usually GitHub) in \
-                    `link`, extra links (live demo, frontend repo...) in `links`, and resume-style bullet points \
-                    in `highlights`. Set featured=true for the 1-3 best projects so the portfolio shows them first.""",
+                    TASK for a todo. Everything is private: only the user can see it. For projects, put the main link \
+                    (usually GitHub) in `link`, extra links (live demo, frontend repo...) in `links`, and \
+                    resume-style bullet points in `highlights`.""",
             annotations = @McpAnnotations(title = "Add entry", readOnlyHint = false,
                     destructiveHint = false, idempotentHint = false, openWorldHint = false))
     public EntryResponse addEntry(
@@ -78,19 +77,17 @@ public class DiaryTools {
             @McpToolParam(description = "Longer details", required = false) String description,
             @McpToolParam(description = "A URL, e.g. GitHub repo or certificate link", required = false) String link,
             @McpToolParam(description = "Lowercase keywords, e.g. [\"java\", \"dsa\"]", required = false) List<String> tags,
-            @McpToolParam(description = "true = show on the public portfolio. Defaults to false", required = false) Boolean isPublic,
             @McpToolParam(description = "Date in YYYY-MM-DD format. Defaults to today", required = false) String entryDate,
             @McpToolParam(description = "Only for TASK: TODO, IN_PROGRESS or DONE. Defaults to TODO", required = false) TaskStatus status,
             @McpToolParam(description = "Extra labelled links, e.g. [{\"label\":\"Live demo\",\"url\":\"https://...\"}]", required = false) List<Profile.Link> links,
-            @McpToolParam(description = "Short bullet points about what was done, max 8", required = false) List<String> highlights,
-            @McpToolParam(description = "true = show this project first on the portfolio", required = false) Boolean featured) {
+            @McpToolParam(description = "Short bullet points about what was done, max 8", required = false) List<String> highlights) {
 
         if (type == null || title == null || title.isBlank()) {
             throw new BadRequestException("type and title are required");
         }
-        Map<String, Object> extra = applyExtras(new HashMap<>(), links, highlights, featured);
+        Map<String, Object> extra = applyExtras(new HashMap<>(), links, highlights);
         EntryRequest req = new EntryRequest(type, title, description, link, tags, status,
-                isPublic, parseDate(entryDate), extra);
+                parseDate(entryDate), extra);
         return EntryResponse.from(service.create(currentUser.id(), req));
     }
 
@@ -131,16 +128,14 @@ public class DiaryTools {
             @McpToolParam(description = "New description", required = false) String description,
             @McpToolParam(description = "New link", required = false) String link,
             @McpToolParam(description = "New tag list (replaces the old tags)", required = false) List<String> tags,
-            @McpToolParam(description = "Show on the public portfolio or not", required = false) Boolean isPublic,
             @McpToolParam(description = "New date in YYYY-MM-DD format", required = false) String entryDate,
             @McpToolParam(description = "Only for TASK: TODO, IN_PROGRESS or DONE", required = false) TaskStatus status,
             @McpToolParam(description = "New list of extra labelled links (replaces the old list)", required = false) List<Profile.Link> links,
-            @McpToolParam(description = "New list of bullet points (replaces the old list)", required = false) List<String> highlights,
-            @McpToolParam(description = "Show first on the portfolio or not", required = false) Boolean featured) {
+            @McpToolParam(description = "New list of bullet points (replaces the old list)", required = false) List<String> highlights) {
 
         // Partial update: start from what is stored, overwrite only what Claude sent.
         Entry current = service.get(currentUser.id(), id);
-        Map<String, Object> extra = applyExtras(new HashMap<>(current.getExtra()), links, highlights, featured);
+        Map<String, Object> extra = applyExtras(new HashMap<>(current.getExtra()), links, highlights);
         EntryRequest req = new EntryRequest(
                 current.getType(),
                 title != null ? title : current.getTitle(),
@@ -148,7 +143,6 @@ public class DiaryTools {
                 link != null ? link : current.getLink(),
                 tags != null ? tags : current.getTags(),
                 status != null ? status : current.getStatus(),
-                isPublic != null ? isPublic : current.isPublic(),
                 entryDate != null ? parseDate(entryDate) : current.getEntryDate(),
                 extra);
         return EntryResponse.from(service.update(currentUser.id(), id, req));
@@ -184,7 +178,7 @@ public class DiaryTools {
 
     @McpTool(name = "update_profile",
             description = """
-                    Update the user's public profile shown at the top of the portfolio. Every field is \
+                    Update the user's own profile (their personal details). Every field is \
                     optional: only send what should change. A list you send REPLACES the whole stored list, \
                     so to add one skill or school, call get_profile first and send the complete new list. \
                     Send an empty string to clear a text field.""",
@@ -195,7 +189,7 @@ public class DiaryTools {
             @McpToolParam(description = "One-line headline, e.g. \"Java backend developer\"", required = false) String headline,
             @McpToolParam(description = "About me paragraph, max 2000 characters", required = false) String about,
             @McpToolParam(description = "City, country", required = false) String location,
-            @McpToolParam(description = "Public contact email", required = false) String email,
+            @McpToolParam(description = "Contact email", required = false) String email,
             @McpToolParam(description = "Short status, e.g. \"Open to Java backend internships\"", required = false) String availability,
             @McpToolParam(description = "Links like GitHub/LinkedIn: [{\"label\":\"GitHub\",\"url\":\"https://github.com/...\"}]", required = false) List<Profile.Link> links,
             @McpToolParam(description = "Education, newest first: [{institution, degree, period, score, details}]", required = false) List<Profile.Education> education,
@@ -207,11 +201,11 @@ public class DiaryTools {
     }
 
     /**
-     * Stores the portfolio-only fields inside the entry's JSONB "extra" map.
+     * Stores the optional extra fields inside the entry's JSONB "extra" map.
      * They are validated here, because "extra" itself is free-form.
      */
     private Map<String, Object> applyExtras(Map<String, Object> extra, List<Profile.Link> links,
-                                            List<String> highlights, Boolean featured) {
+                                            List<String> highlights) {
         if (links != null) {
             if (links.size() > 5) {
                 throw new BadRequestException("links: at most 5 links");
@@ -229,9 +223,6 @@ public class DiaryTools {
                 throw new BadRequestException("highlights: at most 8 points of 300 characters each");
             }
             extra.put("highlights", clean);
-        }
-        if (featured != null) {
-            extra.put("featured", featured);
         }
         return extra;
     }
