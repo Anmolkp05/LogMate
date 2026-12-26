@@ -2,7 +2,7 @@
 
 A private diary for everyone. Each person updates their own tasks, achievements and learnings by talking to their own Claude, and only they can see them.
 
-**Status:** early development, not deployed yet. People can log in with Google and use the REST API. Claude cannot connect yet: `/mcp` stays closed until step 5.
+**Status:** early development, not deployed yet. People can log in with Google and connect their own Claude, which then works only on their entries.
 
 ## Plan for version 1
 
@@ -10,7 +10,7 @@ A private diary for everyone. Each person updates their own tasks, achievements 
 2. Prove that Claude can sign in through OAuth (done)
 3. Isolation: no user can read or change another user's entries (done)
 4. Accounts with Google login (done)
-5. Connect each user's Claude through OAuth
+5. Connect each user's Claude through OAuth (done)
 6. Pagination, request limits and the diary entry type
 7. Personal dashboard
 8. Go live
@@ -39,6 +39,29 @@ To try the REST API, use `requests.http` or the Postman collection. Both explain
 5. Press **Create** and copy the client ID and the client secret into `.env`. Google shows the full secret only once.
 
 `.env` is ignored by Git. Never commit the secret or paste it into a chat.
+
+## Connect Claude
+
+Start LogMate first. Claude Code runs on your laptop, so it can reach `localhost`:
+
+```bash
+claude mcp add --transport http logmate http://localhost:8080/mcp
+claude mcp login logmate      # opens the browser: sign in with Google, then press Allow
+claude                        # then say: "add a task to LogMate: revise binary search"
+```
+
+Use `localhost`, not `127.0.0.1`: the address must be exactly the one that LogMate puts in its tokens.
+
+Claude on the web, desktop and mobile connects from Anthropic's servers, which can't reach your laptop. It works after LogMate is deployed: Settings > Connectors > Add custom connector.
+
+How it works: Claude gets an access token for 15 minutes and a refresh token for 30 days. The access token holds your LogMate user id, and every tool reads the user from there. **Disconnect Claude** on your page deletes the refresh token.
+
+In production two more settings matter. Render fills in both by itself (see `render.yaml`):
+
+| Setting | What it is |
+| --- | --- |
+| `OAUTH_SIGNING_KEY` | Secret that signs the access tokens, at least 32 random characters. On a laptop it can stay empty |
+| `APP_URL` | The public address of LogMate. Only needed for your own domain |
 
 ## Run the tests
 
