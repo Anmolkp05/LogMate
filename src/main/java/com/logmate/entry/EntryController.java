@@ -2,7 +2,7 @@ package com.logmate.entry;
 
 import com.logmate.entry.EntryDtos.EntryRequest;
 import com.logmate.entry.EntryDtos.EntryResponse;
-import com.logmate.user.UserService;
+import com.logmate.security.CurrentUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -10,51 +10,45 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Owner API: full access to a user's entries (public and private).
- * In Step 2/3 this gets protected with an API key.
+ * Private API: "me" is whoever CurrentUser says it is.
+ * The URL has no username, so nobody can ask for someone else's entries by typing their name.
  */
 @RestController
-@RequestMapping("/api/users/{username}/entries")
+@RequestMapping("/api/me/entries")
 public class EntryController {
 
     private final EntryService service;
-    private final UserService users;
+    private final CurrentUser currentUser;
 
-    public EntryController(EntryService service, UserService users) {
+    public EntryController(EntryService service, CurrentUser currentUser) {
         this.service = service;
-        this.users = users;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EntryResponse create(@PathVariable String username, @Valid @RequestBody EntryRequest req) {
-        return EntryResponse.from(service.create(idOf(username), req));
+    public EntryResponse create(@Valid @RequestBody EntryRequest req) {
+        return EntryResponse.from(service.create(currentUser.id(), req));
     }
 
     @GetMapping
-    public List<EntryResponse> list(@PathVariable String username,
-                                    @RequestParam(required = false) EntryType type) {
-        return service.list(idOf(username), type).stream().map(EntryResponse::from).toList();
+    public List<EntryResponse> list(@RequestParam(required = false) EntryType type) {
+        return service.list(currentUser.id(), type).stream().map(EntryResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public EntryResponse get(@PathVariable String username, @PathVariable Long id) {
-        return EntryResponse.from(service.get(idOf(username), id));
+    public EntryResponse get(@PathVariable Long id) {
+        return EntryResponse.from(service.get(currentUser.id(), id));
     }
 
     @PutMapping("/{id}")
-    public EntryResponse update(@PathVariable String username, @PathVariable Long id,
-                                @Valid @RequestBody EntryRequest req) {
-        return EntryResponse.from(service.update(idOf(username), id, req));
+    public EntryResponse update(@PathVariable Long id, @Valid @RequestBody EntryRequest req) {
+        return EntryResponse.from(service.update(currentUser.id(), id, req));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String username, @PathVariable Long id) {
-        service.delete(idOf(username), id);
-    }
-
-    private Long idOf(String username) {
-        return users.getByUsername(username).getId();
+    public void delete(@PathVariable Long id) {
+        service.delete(currentUser.id(), id);
     }
 }
