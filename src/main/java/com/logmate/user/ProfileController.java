@@ -8,23 +8,25 @@ import org.springframework.web.bind.annotation.*;
 public class ProfileController {
 
     private final ProfileService profiles;
+    private final UserService users;
 
-    public ProfileController(ProfileService profiles) {
+    public ProfileController(ProfileService profiles, UserService users) {
         this.profiles = profiles;
+        this.users = users;
     }
 
     @GetMapping("/api/public/{username}/profile")
     public ProfileView publicProfile(@PathVariable String username) {
-        return profiles.get(username);
+        return profiles.getPublic(username);
     }
 
     @GetMapping("/api/users/{username}/profile")
     public ProfileView get(@PathVariable String username) {
-        return profiles.get(username);
+        return profiles.get(users.getByUsername(username).getId());
     }
 
     @PatchMapping("/api/users/{username}/profile")
     public ProfileView update(@PathVariable String username, @Valid @RequestBody ProfileUpdate change) {
-        return profiles.update(username, change);
+        return profiles.update(users.getByUsername(username).getId(), change);
     }
 }
