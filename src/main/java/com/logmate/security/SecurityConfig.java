@@ -1,5 +1,6 @@
 package com.logmate.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -27,6 +28,14 @@ class SecurityConfig {
 
     /** The start page is also the login page. */
     private static final String LOGIN_PAGE = "/";
+
+    /** Fail at startup with a clear message, not later when the first person tries to log in. */
+    SecurityConfig(@Value("${spring.security.oauth2.client.registration.google.client-id}") String clientId,
+                   @Value("${spring.security.oauth2.client.registration.google.client-secret}") String clientSecret) {
+        if (clientId.isBlank() || clientSecret.isBlank()) {
+            throw new IllegalStateException("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. The README explains how to get them");
+        }
+    }
 
     /**
      * Claude's door. It is closed for now: Claude will prove who it speaks for with an
