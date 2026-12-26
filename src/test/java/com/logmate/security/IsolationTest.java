@@ -11,14 +11,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.util.ClassUtils;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -46,6 +49,9 @@ class IsolationTest extends IntegrationTest {
 
     @Autowired
     DiaryTools tools;
+
+    @Autowired
+    ApplicationContext app;
 
     private long arjun;
     private long riya;
@@ -136,7 +142,13 @@ class IsolationTest extends IntegrationTest {
 
     @Test
     void toolsWithoutAnAttackFailTheBuild() {
-        List<String> realTools = Arrays.stream(DiaryTools.class.getDeclaredMethods())
+        // Looks at every bean, not only DiaryTools, so a tool added in a new class is found too.
+        List<String> realTools = Arrays.stream(app.getBeanDefinitionNames())
+                .map(app::getType)
+                .filter(Objects::nonNull)
+                .map(ClassUtils::getUserClass)
+                .distinct()
+                .flatMap(type -> Arrays.stream(type.getDeclaredMethods()))
                 .filter(m -> m.isAnnotationPresent(McpTool.class))
                 .map(m -> m.getAnnotation(McpTool.class).name())
                 .toList();
