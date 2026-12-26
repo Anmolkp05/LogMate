@@ -21,12 +21,6 @@ public class ProfileService {
         return ProfileView.from(users.getById(userId));
     }
 
-    /** What visitors see. Looked up by username, because that is what the public URL contains. */
-    @Transactional(readOnly = true)
-    public ProfileView getPublic(String username) {
-        return ProfileView.from(users.getByUsername(username));
-    }
-
     @Transactional
     public ProfileView update(Long userId, @Valid ProfileUpdate change) {
         User user = users.getById(userId);

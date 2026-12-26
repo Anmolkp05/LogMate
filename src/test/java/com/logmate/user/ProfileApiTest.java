@@ -33,9 +33,13 @@ class ProfileApiTest extends IntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
+    private ResultActions getProfile() throws Exception {
+        return mvc.perform(get("/api/me/profile").header("Authorization", "Bearer " + API_KEY));
+    }
+
     @Test
     void newUserHasAnEmptyProfileWithEmptyLists() throws Exception {
-        mvc.perform(get("/api/public/anmol/profile"))
+        getProfile()
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.profile.skills", empty()))
                 .andExpect(jsonPath("$.profile.education", empty()))
@@ -45,7 +49,7 @@ class ProfileApiTest extends IntegrationTest {
     @Test
     void savesAndReturnsAFullProfile() throws Exception {
         patchProfile(FULL).andExpect(status().isOk());
-        mvc.perform(get("/api/public/anmol/profile"))
+        getProfile()
                 .andExpect(jsonPath("$.name").value("Anmol K"))
                 .andExpect(jsonPath("$.headline").value("Java backend developer"))
                 .andExpect(jsonPath("$.profile.education[0].score").value("CGPA 7.99/10"))
@@ -58,7 +62,7 @@ class ProfileApiTest extends IntegrationTest {
     void partialUpdateKeepsEverythingElse() throws Exception {
         patchProfile(FULL);
         patchProfile("{\"about\":\"New about\"}").andExpect(status().isOk());
-        mvc.perform(get("/api/public/anmol/profile"))
+        getProfile()
                 .andExpect(jsonPath("$.profile.about").value("New about"))
                 .andExpect(jsonPath("$.profile.skills", hasSize(1)))
                 .andExpect(jsonPath("$.headline").value("Java backend developer"));
@@ -68,7 +72,7 @@ class ProfileApiTest extends IntegrationTest {
     void sentListReplacesAndEmptyStringClears() throws Exception {
         patchProfile(FULL);
         patchProfile("{\"skills\":[],\"location\":\"\"}");
-        mvc.perform(get("/api/public/anmol/profile"))
+        getProfile()
                 .andExpect(jsonPath("$.profile.skills", empty()))
                 .andExpect(jsonPath("$.profile.location").doesNotExist());
     }
@@ -87,15 +91,10 @@ class ProfileApiTest extends IntegrationTest {
     }
 
     @Test
-    void editingNeedsTheKeyButReadingDoesNot() throws Exception {
+    void readingAndEditingNeedTheKey() throws Exception {
+        mvc.perform(get("/api/me/profile")).andExpect(status().isUnauthorized());
         mvc.perform(patch("/api/me/profile").contentType(MediaType.APPLICATION_JSON).content("{\"about\":\"hacked\"}"))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/public/anmol/profile")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.profile.about").doesNotExist());
-    }
-
-    @Test
-    void unknownUserIs404() throws Exception {
-        mvc.perform(get("/api/public/ghost/profile")).andExpect(status().isNotFound());
+        getProfile().andExpect(jsonPath("$.profile.about").doesNotExist());
     }
 }

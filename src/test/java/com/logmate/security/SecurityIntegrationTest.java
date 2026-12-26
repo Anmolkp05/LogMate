@@ -54,11 +54,6 @@ class SecurityIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void publicApiIsOpen() throws Exception {
-        mvc.perform(get("/api/public/anmol/entries")).andExpect(status().isOk());
-    }
-
-    @Test
     void unknownPathsNeedTheKeyToo() throws Exception {
         // Deny by default: without a key you can't even learn whether a path exists.
         mvc.perform(get("/admin")).andExpect(status().isUnauthorized());

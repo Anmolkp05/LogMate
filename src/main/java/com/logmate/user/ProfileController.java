@@ -4,7 +4,7 @@ import com.logmate.security.CurrentUser;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-/** Profile over REST: you edit your own under /api/me, anyone reads under /api/public. */
+/** Profile over REST. Like everything under /api/me, it is only ever your own. */
 @RestController
 public class ProfileController {
 
@@ -14,11 +14,6 @@ public class ProfileController {
     public ProfileController(ProfileService profiles, CurrentUser currentUser) {
         this.profiles = profiles;
         this.currentUser = currentUser;
-    }
-
-    @GetMapping("/api/public/{username}/profile")
-    public ProfileView publicProfile(@PathVariable String username) {
-        return profiles.getPublic(username);
     }
 
     @GetMapping("/api/me/profile")
