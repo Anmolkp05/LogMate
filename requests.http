@@ -1,17 +1,15 @@
 ### Try these from IntelliJ Ultimate or VS Code REST Client, or use the Postman collection.
-### Since Step 2 the owner API needs your API key. Put the same value as LOGMATE_API_KEY here:
-@apiKey = paste-your-LOGMATE_API_KEY-here
+### The API works for whoever is logged in, so borrow the login from your browser:
+###   1. Log in at http://localhost:8080
+###   2. Open DevTools (F12) > Application > Cookies > http://localhost:8080
+###   3. Copy the values of SESSION and XSRF-TOKEN here. Don't commit them: SESSION is your login.
+@session = paste-SESSION-here
+@csrf = paste-XSRF-TOKEN-here
 
-### 1. Create yourself as user number 1
-POST http://localhost:8080/api/users
-Authorization: Bearer {{apiKey}}
-Content-Type: application/json
-
-{ "username": "anmol", "name": "Anmol Kamalapuri", "headline": "B.Tech CSE student" }
-
-### 2. Add a public project
+### 1. Add a project
 POST http://localhost:8080/api/me/entries
-Authorization: Bearer {{apiKey}}
+Cookie: SESSION={{session}}; XSRF-TOKEN={{csrf}}
+X-XSRF-TOKEN: {{csrf}}
 Content-Type: application/json
 
 {
@@ -19,42 +17,43 @@ Content-Type: application/json
   "title": "LogMate",
   "description": "A work log I update by talking to Claude",
   "tags": ["java", "spring boot", "postgresql"],
-  "isPublic": true,
   "extra": { "techStack": ["Spring Boot", "PostgreSQL"] }
 }
 
-### 3. Log today's learning
+### 2. Log today's learning
 POST http://localhost:8080/api/me/entries
-Authorization: Bearer {{apiKey}}
+Cookie: SESSION={{session}}; XSRF-TOKEN={{csrf}}
+X-XSRF-TOKEN: {{csrf}}
 Content-Type: application/json
 
-{ "type": "LEARNING", "title": "Learned binary search", "tags": ["dsa"], "isPublic": true }
+{ "type": "LEARNING", "title": "Learned binary search", "tags": ["dsa"] }
 
-### 4. Add a private task (status defaults to TODO)
+### 3. Add a task (status defaults to TODO)
 POST http://localhost:8080/api/me/entries
-Authorization: Bearer {{apiKey}}
+Cookie: SESSION={{session}}; XSRF-TOKEN={{csrf}}
+X-XSRF-TOKEN: {{csrf}}
 Content-Type: application/json
 
 { "type": "TASK", "title": "Solve 3 LeetCode problems" }
 
-### 5. Everything (owner view)
+### 4. All my entries
 GET http://localhost:8080/api/me/entries
-Authorization: Bearer {{apiKey}}
+Cookie: SESSION={{session}}
 
-### 6. Only tasks
+### 5. Only tasks
 GET http://localhost:8080/api/me/entries?type=TASK
-Authorization: Bearer {{apiKey}}
+Cookie: SESSION={{session}}
 
-### 7. Public view: what your portfolio will show (no tasks!)
-GET http://localhost:8080/api/public/anmol/entries
-
-### 8. Mark task 3 as done (use the real id from step 4)
+### 6. Mark task 3 as done (use the real id from request 3)
 PUT http://localhost:8080/api/me/entries/3
-Authorization: Bearer {{apiKey}}
+Cookie: SESSION={{session}}; XSRF-TOKEN={{csrf}}
+X-XSRF-TOKEN: {{csrf}}
 Content-Type: application/json
 
 { "type": "TASK", "title": "Solve 3 LeetCode problems", "status": "DONE" }
 
-### 9. Delete it
+### 7. Delete it
+### (Answers 204. Asking for it again answers 404.)
 DELETE http://localhost:8080/api/me/entries/3
-Authorization: Bearer {{apiKey}}
+Cookie: SESSION={{session}}; XSRF-TOKEN={{csrf}}
+X-XSRF-TOKEN: {{csrf}}

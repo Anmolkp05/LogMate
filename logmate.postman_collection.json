@@ -2,45 +2,31 @@
   "info": {
     "name": "LogMate API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Set the collection variable apiKey to the same value as your LOGMATE_API_KEY environment variable."
+    "description": "Log in at http://localhost:8080 first. Then copy the cookies SESSION and XSRF-TOKEN from your browser's DevTools (F12 > Application > Cookies) into the collection variables session and csrf."
   },
   "item": [
     {
-      "name": "1. Create user",
+      "name": "1. Add a project",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
-          }
-        ],
-        "url": "http://localhost:8080/api/users",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"anmol\",\n  \"name\": \"Anmol Kamalapuri\",\n  \"headline\": \"B.Tech CSE student\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "2. Add public project",
-      "request": {
-        "method": "POST",
-        "header": [
+          },
           {
-            "key": "Content-Type",
-            "value": "application/json"
+            "key": "Cookie",
+            "value": "SESSION={{session}}; XSRF-TOKEN={{csrf}}"
+          },
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrf}}"
           }
         ],
         "url": "http://localhost:8080/api/me/entries",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"type\": \"PROJECT\",\n  \"title\": \"LogMate\",\n  \"description\": \"A work log I update by talking to Claude\",\n  \"tags\": [\n    \"java\",\n    \"spring boot\",\n    \"postgresql\"\n  ],\n  \"isPublic\": true,\n  \"extra\": {\n    \"techStack\": [\n      \"Spring Boot\",\n      \"PostgreSQL\"\n    ]\n  }\n}",
+          "raw": "{\n  \"type\": \"PROJECT\",\n  \"title\": \"LogMate\",\n  \"description\": \"A work log I update by talking to Claude\",\n  \"tags\": [\n    \"java\",\n    \"spring boot\",\n    \"postgresql\"\n  ],\n  \"extra\": {\n    \"techStack\": [\n      \"Spring Boot\",\n      \"PostgreSQL\"\n    ]\n  }\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -50,19 +36,27 @@
       }
     },
     {
-      "name": "3. Log today's learning",
+      "name": "2. Log today's learning",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "SESSION={{session}}; XSRF-TOKEN={{csrf}}"
+          },
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrf}}"
           }
         ],
         "url": "http://localhost:8080/api/me/entries",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"type\": \"LEARNING\",\n  \"title\": \"Learned binary search\",\n  \"tags\": [\n    \"dsa\"\n  ],\n  \"isPublic\": true\n}",
+          "raw": "{\n  \"type\": \"LEARNING\",\n  \"title\": \"Learned binary search\",\n  \"tags\": [\n    \"dsa\"\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -72,13 +66,21 @@
       }
     },
     {
-      "name": "4. Add private task",
+      "name": "3. Add a task",
       "request": {
         "method": "POST",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "SESSION={{session}}; XSRF-TOKEN={{csrf}}"
+          },
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrf}}"
           }
         ],
         "url": "http://localhost:8080/api/me/entries",
@@ -94,40 +96,47 @@
       }
     },
     {
-      "name": "5. List all (owner view)",
+      "name": "4. All my entries",
       "request": {
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "SESSION={{session}}; XSRF-TOKEN={{csrf}}"
+          }
+        ],
         "url": "http://localhost:8080/api/me/entries"
       }
     },
     {
-      "name": "6. List only tasks",
+      "name": "5. Only tasks",
       "request": {
         "method": "GET",
-        "header": [],
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "SESSION={{session}}; XSRF-TOKEN={{csrf}}"
+          }
+        ],
         "url": "http://localhost:8080/api/me/entries?type=TASK"
       }
     },
     {
-      "name": "7. Public view (portfolio, no key needed)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "http://localhost:8080/api/public/anmol/entries",
-        "auth": {
-          "type": "noauth"
-        }
-      }
-    },
-    {
-      "name": "8. Mark task 3 done",
+      "name": "6. Mark task 3 done",
       "request": {
         "method": "PUT",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "SESSION={{session}}; XSRF-TOKEN={{csrf}}"
+          },
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrf}}"
           }
         ],
         "url": "http://localhost:8080/api/me/entries/3",
@@ -143,39 +152,40 @@
       }
     },
     {
-      "name": "9. Delete entry 3",
+      "name": "7. Delete entry 3",
       "request": {
         "method": "DELETE",
-        "header": [],
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "SESSION={{session}}; XSRF-TOKEN={{csrf}}"
+          },
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ],
         "url": "http://localhost:8080/api/me/entries/3"
       }
     },
     {
-      "name": "10. Without key (expect 401)",
+      "name": "8. Without a login (expect 401)",
       "request": {
         "method": "GET",
         "header": [],
-        "auth": {
-          "type": "noauth"
-        },
         "url": "http://localhost:8080/api/me/entries"
       }
     }
   ],
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{apiKey}}",
-        "type": "string"
-      }
-    ]
-  },
   "variable": [
     {
-      "key": "apiKey",
-      "value": "paste-your-LOGMATE_API_KEY-here",
+      "key": "session",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrf",
+      "value": "",
       "type": "string"
     }
   ]
