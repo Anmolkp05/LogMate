@@ -15,10 +15,10 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** The owner API (/api/users/{username}/entries): create, read, update, delete and every rule around them. */
+/** The owner API (/api/me/entries): create, read, update, delete and every rule around them. */
 class EntryApiTest extends IntegrationTest {
 
-    private static final String BASE = "/api/users/anmol/entries";
+    private static final String BASE = "/api/me/entries";
 
     @BeforeEach
     void setUp() {
@@ -207,11 +207,6 @@ class EntryApiTest extends IntegrationTest {
         }
 
         @Test
-        void unknownUserIs404() throws Exception {
-            getPath("/api/users/nobody/entries").andExpect(status().isNotFound());
-        }
-
-        @Test
         void updateReplacesTheEntry() throws Exception {
             long id = createdId("{\"type\":\"PROJECT\",\"title\":\"v1\",\"tags\":[\"a\"],\"isPublic\":true}");
             put(id, "{\"type\":\"PROJECT\",\"title\":\"v2\",\"tags\":[\"b\"]}")
@@ -246,28 +241,6 @@ class EntryApiTest extends IntegrationTest {
             getPath(BASE + "/" + id).andExpect(status().isNotFound());
             mvc.perform(delete(BASE + "/" + id).header("Authorization", "Bearer " + API_KEY))
                     .andExpect(status().isNotFound());
-        }
-    }
-
-    @Nested
-    class OwnershipIsolation {
-
-        @Test
-        void oneUserCanNeverSeeOrTouchAnotherUsersEntry() throws Exception {
-            createUser("ravi");
-            String raviEntry = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                            .post("/api/users/ravi/entries").header("Authorization", "Bearer " + API_KEY)
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"TASK\",\"title\":\"ravi's secret\"}"))
-                    .andReturn().getResponse().getContentAsString();
-            long id = Long.parseLong(raviEntry.replaceAll(".*\"id\":(\\d+).*", "$1"));
-
-            // Asking for Ravi's entry id under Anmol's URL must look exactly like "not found".
-            getPath(BASE + "/" + id).andExpect(status().isNotFound());
-            put(id, "{\"type\":\"TASK\",\"title\":\"hacked\"}").andExpect(status().isNotFound());
-            mvc.perform(delete(BASE + "/" + id).header("Authorization", "Bearer " + API_KEY)).andExpect(status().isNotFound());
-            getPath(BASE).andExpect(jsonPath("$", empty()));
-
-            getPath("/api/users/ravi/entries/" + id).andExpect(jsonPath("$.title").value("ravi's secret"));
         }
     }
 }

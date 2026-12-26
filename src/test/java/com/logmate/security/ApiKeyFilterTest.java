@@ -147,7 +147,7 @@ class ApiKeyFilterTest {
         }
 
         @ParameterizedTest(name = "{0} is NOT public")
-        @ValueSource(strings = {"/api/publicity", "/api/public-secret", "/api", "/api/users/anmol/entries", "/errors", "/actuator/healthx", "/actuator/env", "/cssx", "/favicon.ico/x", "/mcp"})
+        @ValueSource(strings = {"/api/publicity", "/api/public-secret", "/api", "/api/me/entries", "/errors", "/actuator/healthx", "/actuator/env", "/cssx", "/favicon.ico/x", "/mcp"})
         void lookalikePathsAreNotPublic(String path) throws Exception {
             // "/api/publicity" starts with the TEXT "/api/public" but is a different path.
             assertThat(run(request("GET", path)).passed()).isFalse();

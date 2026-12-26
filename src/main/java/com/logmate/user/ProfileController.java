@@ -1,18 +1,19 @@
 package com.logmate.user;
 
+import com.logmate.security.CurrentUser;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-/** Profile over REST: owners edit under /api/users (key needed), anyone reads under /api/public. */
+/** Profile over REST: you edit your own under /api/me, anyone reads under /api/public. */
 @RestController
 public class ProfileController {
 
     private final ProfileService profiles;
-    private final UserService users;
+    private final CurrentUser currentUser;
 
-    public ProfileController(ProfileService profiles, UserService users) {
+    public ProfileController(ProfileService profiles, CurrentUser currentUser) {
         this.profiles = profiles;
-        this.users = users;
+        this.currentUser = currentUser;
     }
 
     @GetMapping("/api/public/{username}/profile")
@@ -20,13 +21,13 @@ public class ProfileController {
         return profiles.getPublic(username);
     }
 
-    @GetMapping("/api/users/{username}/profile")
-    public ProfileView get(@PathVariable String username) {
-        return profiles.get(users.getByUsername(username).getId());
+    @GetMapping("/api/me/profile")
+    public ProfileView get() {
+        return profiles.get(currentUser.id());
     }
 
-    @PatchMapping("/api/users/{username}/profile")
-    public ProfileView update(@PathVariable String username, @Valid @RequestBody ProfileUpdate change) {
-        return profiles.update(users.getByUsername(username).getId(), change);
+    @PatchMapping("/api/me/profile")
+    public ProfileView update(@Valid @RequestBody ProfileUpdate change) {
+        return profiles.update(currentUser.id(), change);
     }
 }

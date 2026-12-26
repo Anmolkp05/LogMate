@@ -29,7 +29,7 @@ class ProfileApiTest extends IntegrationTest {
     }
 
     private ResultActions patchProfile(String json) throws Exception {
-        return mvc.perform(patch("/api/users/anmol/profile").header("Authorization", "Bearer " + API_KEY)
+        return mvc.perform(patch("/api/me/profile").header("Authorization", "Bearer " + API_KEY)
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
@@ -88,7 +88,7 @@ class ProfileApiTest extends IntegrationTest {
 
     @Test
     void editingNeedsTheKeyButReadingDoesNot() throws Exception {
-        mvc.perform(patch("/api/users/anmol/profile").contentType(MediaType.APPLICATION_JSON).content("{\"about\":\"hacked\"}"))
+        mvc.perform(patch("/api/me/profile").contentType(MediaType.APPLICATION_JSON).content("{\"about\":\"hacked\"}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/public/anmol/profile")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.profile.about").doesNotExist());

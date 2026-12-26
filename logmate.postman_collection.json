@@ -37,7 +37,7 @@
             "value": "application/json"
           }
         ],
-        "url": "http://localhost:8080/api/users/anmol/entries",
+        "url": "http://localhost:8080/api/me/entries",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"type\": \"PROJECT\",\n  \"title\": \"LogMate\",\n  \"description\": \"A work log I update by talking to Claude\",\n  \"tags\": [\n    \"java\",\n    \"spring boot\",\n    \"postgresql\"\n  ],\n  \"isPublic\": true,\n  \"extra\": {\n    \"techStack\": [\n      \"Spring Boot\",\n      \"PostgreSQL\"\n    ]\n  }\n}",
@@ -59,7 +59,7 @@
             "value": "application/json"
           }
         ],
-        "url": "http://localhost:8080/api/users/anmol/entries",
+        "url": "http://localhost:8080/api/me/entries",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"type\": \"LEARNING\",\n  \"title\": \"Learned binary search\",\n  \"tags\": [\n    \"dsa\"\n  ],\n  \"isPublic\": true\n}",
@@ -81,7 +81,7 @@
             "value": "application/json"
           }
         ],
-        "url": "http://localhost:8080/api/users/anmol/entries",
+        "url": "http://localhost:8080/api/me/entries",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"type\": \"TASK\",\n  \"title\": \"Solve 3 LeetCode problems\"\n}",
@@ -98,7 +98,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "http://localhost:8080/api/users/anmol/entries"
+        "url": "http://localhost:8080/api/me/entries"
       }
     },
     {
@@ -106,7 +106,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "http://localhost:8080/api/users/anmol/entries?type=TASK"
+        "url": "http://localhost:8080/api/me/entries?type=TASK"
       }
     },
     {
@@ -130,7 +130,7 @@
             "value": "application/json"
           }
         ],
-        "url": "http://localhost:8080/api/users/anmol/entries/3",
+        "url": "http://localhost:8080/api/me/entries/3",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"type\": \"TASK\",\n  \"title\": \"Solve 3 LeetCode problems\",\n  \"status\": \"DONE\"\n}",
@@ -147,7 +147,7 @@
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "http://localhost:8080/api/users/anmol/entries/3"
+        "url": "http://localhost:8080/api/me/entries/3"
       }
     },
     {
@@ -158,7 +158,7 @@
         "auth": {
           "type": "noauth"
         },
-        "url": "http://localhost:8080/api/users/anmol/entries"
+        "url": "http://localhost:8080/api/me/entries"
       }
     }
   ],
