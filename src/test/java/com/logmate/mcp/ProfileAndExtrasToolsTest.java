@@ -26,7 +26,7 @@ class ProfileAndExtrasToolsTest extends IntegrationTest {
 
     @BeforeEach
     void setUp() {
-        createOwner();
+        logInOnThisThread(createOwner());
     }
 
     @Test

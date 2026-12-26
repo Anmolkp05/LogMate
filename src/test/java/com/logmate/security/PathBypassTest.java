@@ -1,14 +1,11 @@
 package com.logmate.security;
 
 import com.logmate.support.TestcontainersConfiguration;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.io.OutputStream;
@@ -36,35 +33,23 @@ class PathBypassTest {
     private static final String MCP_INITIALIZE = """
             {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",\
             "capabilities":{},"clientInfo":{"name":"attacker","version":"1"}}}""";
-    private static final String CREATE_USER = "{\"username\":\"evil\",\"name\":\"Evil\"}";
 
     @LocalServerPort
     int port;
 
-    @Autowired
-    JdbcTemplate jdbc;
-
-    @BeforeEach
-    void clean() {
-        jdbc.execute("TRUNCATE entries, users RESTART IDENTITY CASCADE");
-    }
-
-    @ParameterizedTest(name = "POST {0} without key is blocked")
+    @ParameterizedTest(name = "POST {0} without a login is blocked")
     @ValueSource(strings = {"/mcp", "/mcp;x=1", "/mcp;jsessionid=abc", "/%6Dcp", "/%6dcp",
-            "/mcp/", "/./mcp", "/api/public/../../mcp", "//mcp", "/MCP"})
+            "/mcp/", "/./mcp", "/css/../mcp", "/css/%2E%2E/mcp", "//mcp", "/MCP"})
     void disguisedMcpPathsAreBlocked(String path) throws Exception {
-        int status = rawStatus("POST", path, MCP_INITIALIZE);
-        assertThat(status).isIn(400, 401, 404);
+        assertThat(rawStatus("POST", path, MCP_INITIALIZE)).isIn(400, 401, 403, 404);
     }
 
-    @ParameterizedTest(name = "POST {0} without key is blocked")
-    @ValueSource(strings = {"/api/users", "/api;x/users", "/api/users;x=1", "/api/%75sers",
-            "/api/public/../users", "/api/public/%2E%2E/users", "//api/users", "/api/./users"})
-    void disguisedOwnerApiPathsAreBlocked(String path) throws Exception {
-        int status = rawStatus("POST", path, CREATE_USER);
-        assertThat(status).isIn(400, 401, 404);
-        Integer users = jdbc.queryForObject("SELECT count(*) FROM users", Integer.class);
-        assertThat(users).as("no user may be created without the key").isZero();
+    @ParameterizedTest(name = "GET {0} without a login is blocked")
+    @ValueSource(strings = {"/api/me/entries", "/api;x/me/entries", "/api/me/entries;x=1", "/api/%6De/entries",
+            "/css/../api/me/entries", "/css/%2E%2E/api/me/entries", "//api/me/entries", "/api/./me/entries",
+            "/API/me/entries", "/error/../api/me/entries", "/css/..;/api/me/entries"})
+    void disguisedApiPathsAreBlocked(String path) throws Exception {
+        assertThat(rawStatus("GET", path, "")).isIn(302, 400, 401, 404);
     }
 
     /** Sends a hand-written HTTP/1.1 request and returns the status code. */

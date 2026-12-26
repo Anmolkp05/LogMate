@@ -28,7 +28,7 @@ class DiaryToolsTest extends IntegrationTest {
 
     @BeforeEach
     void setUp() {
-        createOwner();
+        logInOnThisThread(createOwner());
     }
 
     private EntryResponse addProject(String title) {
@@ -43,9 +43,7 @@ class DiaryToolsTest extends IntegrationTest {
         assertThat(e.id()).isPositive();
         assertThat(e.tags()).containsExactly("dsa", "graphs");
         assertThat(e.entryDate()).isEqualTo(LocalDate.of(2026, 12, 18));
-        Long owner = jdbc.queryForObject("SELECT u.id FROM users u JOIN entries e ON e.user_id = u.id WHERE e.id = ?",
-                Long.class, e.id());
-        assertThat(jdbc.queryForObject("SELECT username FROM users WHERE id = ?", String.class, owner)).isEqualTo(OWNER);
+        assertThat(jdbc.queryForObject("SELECT user_id FROM entries WHERE id = ?", Long.class, e.id())).isEqualTo(ownerId);
     }
 
     @Test

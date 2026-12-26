@@ -16,7 +16,7 @@ class ApplicationStartupTest extends IntegrationTest {
 
         Integer tables = jdbc.queryForObject("""
                 SELECT count(*) FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_name IN ('users', 'entries')""", Integer.class);
-        assertThat(tables).isEqualTo(2);
+                WHERE table_schema = 'public' AND table_name IN ('users', 'entries', 'user_identities')""", Integer.class);
+        assertThat(tables).isEqualTo(3);
     }
 }

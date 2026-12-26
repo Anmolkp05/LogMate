@@ -22,10 +22,8 @@ services:
         sync: false
       - key: DB_PASSWORD
         sync: false
-      # Your secret API key: 64 hex characters you generate yourself.
-      # Not Render's generateValue: that makes base64 keys containing + / =, which
-      # break inside a URL (?api_key=...), where "+" turns into a space.
-      - key: LOGMATE_API_KEY
+      # The Google OAuth client that people log in through.
+      - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: LOGMATE_USERNAME
-        value: anmol
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

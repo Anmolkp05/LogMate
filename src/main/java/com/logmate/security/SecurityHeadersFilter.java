@@ -31,7 +31,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
             "default-src 'self'",
             "script-src 'self'",
             "style-src 'self'",
-            "img-src 'self' data: https:",
+            "img-src 'self'",
             "font-src 'self'",
             "connect-src 'self'",
             "object-src 'none'",

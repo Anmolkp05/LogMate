@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LogMate</title>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main class="card">
+    <h1>LogMate</h1>
+    <p>Your private diary for tasks, achievements and learnings. Tell Claude what you did, and it is written down.</p>
+    <p class="error" role="alert" th:if="${loginFailed}">The login did not work. Please try again.</p>
+    <!-- A link, not a form: our Content-Security-Policy (form-action 'self') blocks forms that lead to Google. -->
+    <a class="google" href="/oauth2/authorization/google">
+        <img src="/images/google.svg" alt="" width="20" height="20">
+        Sign in with Google
+    </a>
+    <p class="muted">Only you can see what you write here. LogMate gets your name from Google, not your password.</p>
+</main>
+</body>
+</html>
