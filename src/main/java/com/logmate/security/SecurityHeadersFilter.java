@@ -39,6 +39,12 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
             "form-action 'self'",
             "frame-ancestors 'none'");
 
+    /**
+     * For the "Allow Claude?" page only. After the click the browser must go back to Claude, and
+     * Chrome applies form-action to that redirect too, so our normal rule would block it.
+     */
+    public static final String CSP_WITH_FORMS_THAT_LEAVE = CSP.replace("form-action 'self'; ", "");
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {

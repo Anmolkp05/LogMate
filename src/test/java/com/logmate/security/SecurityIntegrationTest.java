@@ -68,7 +68,7 @@ class SecurityIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void claudesDoorIsClosedEvenForALoggedInPerson() throws Exception {
+    void aWebsiteLoginDoesNotOpenClaudesDoor() throws Exception {
         mvc.perform(post("/mcp").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
         mvc.perform(post("/mcp").contentType("application/json").content("{}").with(owner()))
                 .andExpect(status().is4xxClientError());

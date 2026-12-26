@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Allow Claude? - LogMate</title>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main class="card">
+    <h1>Allow Claude to use your diary?</h1>
+    <p>You are logged in as <strong th:text="${name}">Riya</strong>. Claude will be able to:</p>
+    <ul>
+        <li>read your entries and your profile</li>
+        <li>add, change and delete them when you ask</li>
+    </ul>
+    <p th:unless="${onThisComputer}">You will go back to <strong th:text="${backTo}">claude.ai</strong>.</p>
+    <p class="notice" th:if="${onThisComputer}">
+        This request comes from a program on your computer (<strong th:text="${backTo}">localhost:3118</strong>).
+        Press Allow only if you just started connecting from Claude Code.
+    </p>
+    <form class="choices" action="/oauth2/authorize" method="post">
+        <input type="hidden" name="client_id" th:value="${clientId}">
+        <input type="hidden" name="state" th:value="${state}">
+        <button class="primary" type="submit" name="scope" th:value="${scope}">Allow</button>
+        <button type="submit">Don't allow</button>
+    </form>
+    <p class="muted">You can disconnect Claude at any time on your LogMate page.</p>
+</main>
+</body>
+</html>

@@ -48,7 +48,7 @@ public abstract class IntegrationTest {
     @BeforeEach
     void cleanDatabase() {
         // TRUNCATE empties the tables; RESTART IDENTITY resets ids to 1; CASCADE handles the foreign key.
-        jdbc.execute("TRUNCATE entries, users, spring_session RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE entries, users, spring_session, oauth2_authorization RESTART IDENTITY CASCADE");
     }
 
     /** Tests that call the MCP tools directly log in on this thread, so undo that for the next test. */
