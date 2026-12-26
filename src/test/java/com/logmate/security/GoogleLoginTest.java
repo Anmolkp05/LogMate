@@ -2,14 +2,15 @@ package com.logmate.security;
 
 import com.logmate.support.FakeGoogle;
 import com.logmate.support.IntegrationTest;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URLDecoder;
@@ -20,7 +21,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -127,10 +127,32 @@ class GoogleLoginTest extends IntegrationTest {
         Browser browser = new Browser();
         browser.login().andExpectDashboard();
 
-        mvc.perform(browser.use(post("/logout")).with(csrf())).andExpect(redirectedUrl("/"));
+        mvc.perform(browser.use(post("/logout")).with(csrfToken())).andExpect(redirectedUrl("/"));
 
+        assertThat(count("spring_session")).isZero();
         mvc.perform(browser.use(get("/dashboard"))).andExpect(redirectedUrl("/"));
         mvc.perform(browser.use(get("/api/me/entries"))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theLoginIsKeptInTheDatabaseUnderTheUsersId() throws Exception {
+        // Every request reads the login back from PostgreSQL, so an app restart logs nobody out.
+        new Browser().login().andExpectDashboard();
+        assertThat(jdbc.queryForObject("SELECT principal_name FROM spring_session", String.class))
+                .isEqualTo(jdbc.queryForObject("SELECT id::text FROM users", String.class));
+    }
+
+    @Test
+    void theCookieIsReplacedAtLogin() throws Exception {
+        // Session fixation: whoever knew the cookie from before the login must not be logged in too.
+        Browser browser = new Browser();
+        String url = browser.pressLogin();
+        Cookie before = browser.session;
+        google.nonce = query(url).get("nonce");
+        browser.comeBackFromGoogle(query(url).get("state"));
+
+        assertThat(browser.session.getValue()).isNotEqualTo(before.getValue());
+        mvc.perform(get("/api/me/entries").cookie(before)).andExpect(status().isUnauthorized());
     }
 
     // ---------- forged or broken logins ----------
@@ -197,24 +219,30 @@ class GoogleLoginTest extends IntegrationTest {
     /** Remembers its session between requests, like one browser window. */
     private class Browser {
 
-        private MockHttpSession session = new MockHttpSession();
+        private Cookie session;
         private String lastRedirect;
 
-        org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder use(
-                org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request) {
-            return request.session(session);
+        MockHttpServletRequestBuilder use(MockHttpServletRequestBuilder request) {
+            return session == null ? request : request.cookie(session);
+        }
+
+        /** Sends a request and keeps the cookie, if the answer sets a new one. */
+        MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
+            MockHttpServletResponse response = mvc.perform(use(request)).andReturn().getResponse();
+            if (response.getCookie("SESSION") != null) {
+                session = response.getCookie("SESSION");
+            }
+            return response;
         }
 
         /** Returns the Google address that the button leads to. */
         String pressLogin() throws Exception {
-            return mvc.perform(use(get("/oauth2/authorization/google")))
-                    .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+            return send(get("/oauth2/authorization/google")).getRedirectedUrl();
         }
 
         void comeBackFromGoogle(String state) throws Exception {
-            MvcResult result = mvc.perform(use(get("/login/oauth2/code/google")
-                    .param("code", "one-time-code").param("state", state))).andReturn();
-            lastRedirect = result.getResponse().getRedirectedUrl();
+            lastRedirect = send(get("/login/oauth2/code/google")
+                    .param("code", "one-time-code").param("state", state)).getRedirectedUrl();
         }
 
         Browser login() throws Exception {

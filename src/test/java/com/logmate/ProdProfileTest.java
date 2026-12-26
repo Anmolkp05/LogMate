@@ -4,6 +4,7 @@ import com.logmate.support.TestcontainersConfiguration;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
@@ -26,6 +27,14 @@ class ProdProfileTest {
 
     @Autowired
     DataSource dataSource;
+
+    @Value("${server.servlet.session.cookie.secure}")
+    boolean cookieNeedsHttps;
+
+    @Test
+    void theLoginCookieOnlyTravelsOverHttps() {
+        assertThat(cookieNeedsHttps).isTrue();
+    }
 
     @Test
     void prodPoolIsTunedForFreeTiers() {
