@@ -11,6 +11,22 @@
 <main class="card">
     <h1 th:text="|Hello, ${name}|">Hello</h1>
     <p>You are logged in. Your tasks, achievements and diary will appear here.</p>
+    <section>
+        <h2>Claude</h2>
+        <th:block th:if="${connected}">
+            <p>Your Claude is connected.</p>
+            <form th:action="@{/dashboard/disconnect}" method="post">
+                <button type="submit">Disconnect Claude</button>
+            </form>
+            <p class="muted">Claude loses access within 15 minutes. Your entries stay here.</p>
+        </th:block>
+        <th:block th:unless="${connected}">
+            <p>Your Claude is not connected. In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
+            <p><code th:text="${mcpUrl}">https://example.com/mcp</code></p>
+            <p>In Claude Code, run these two commands:</p>
+            <p><code th:text="|claude mcp add --transport http logmate ${mcpUrl}|">claude mcp add</code><code>claude mcp login logmate</code></p>
+        </th:block>
+    </section>
     <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
     <form th:action="@{/logout}" method="post">
         <button type="submit">Log out</button>
