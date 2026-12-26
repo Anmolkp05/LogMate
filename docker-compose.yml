@@ -1,0 +1,14 @@
+# Local PostgreSQL for development. Run:  docker compose up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: logmate
+      POSTGRES_USER: logmate
+      POSTGRES_PASSWORD: logmate
+    ports:
+      - "5432:5432"
+    volumes:
+      - logmate-data:/var/lib/postgresql/data
+volumes:
+  logmate-data:
