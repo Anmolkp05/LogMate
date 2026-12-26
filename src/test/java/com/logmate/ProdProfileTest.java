@@ -22,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles({"test", "prod"})
-@TestPropertySource(properties = {"DB_URL=jdbc:postgresql://unused/unused", "DB_USERNAME=unused", "DB_PASSWORD=unused"})
+@TestPropertySource(properties = {"DB_URL=jdbc:postgresql://unused/unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
+        "RENDER_EXTERNAL_URL=https://logmate.onrender.com", "OAUTH_SIGNING_KEY=prod-signing-key-0123456789abcdef"})
 class ProdProfileTest {
 
     @Autowired
@@ -31,9 +32,17 @@ class ProdProfileTest {
     @Value("${server.servlet.session.cookie.secure}")
     boolean cookieNeedsHttps;
 
+    @Value("${logmate.url}")
+    String url;
+
     @Test
     void theLoginCookieOnlyTravelsOverHttps() {
         assertThat(cookieNeedsHttps).isTrue();
+    }
+
+    @Test
+    void tokensAreMadeForTheAddressThatRenderGivesUs() {
+        assertThat(url).isEqualTo("https://logmate.onrender.com");
     }
 
     @Test

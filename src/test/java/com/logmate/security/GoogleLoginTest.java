@@ -1,5 +1,6 @@
 package com.logmate.security;
 
+import com.logmate.support.FakeClaude;
 import com.logmate.support.FakeGoogle;
 import com.logmate.support.IntegrationTest;
 import jakarta.servlet.http.Cookie;
@@ -13,6 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -113,6 +115,26 @@ class GoogleLoginTest extends IntegrationTest {
         Browser browser = new Browser();
         browser.login().andExpectDashboard();
         browser.open("/dashboard", "&lt;script&gt;");
+    }
+
+    @Test
+    void connectingClaudeContinuesAfterTheLogin() throws Exception {
+        // Claude opens the sign-in page in a browser where nobody is logged in yet.
+        Browser browser = new Browser();
+        assertThat(browser.send(new FakeClaude(mvc).signInRequest()).getRedirectedUrl()).isEqualTo("/");
+        browser.login();
+        assertThat(browser.lastRedirect).startsWith("http://localhost/oauth2/authorize?").contains("claude.ai");
+
+        String page = browser.send(get(URI.create(browser.lastRedirect))).getRedirectedUrl();
+        assertThat(page).contains("/connect-claude?");
+        browser.open(URI.create(page).getRawPath() + "?state=" + query(page).get("state"), "Allow Claude to use your diary?");
+
+        // Google's token for this person must not end up next to the connection.
+        assertThat(jdbc.queryForObject("SELECT attributes FROM oauth2_authorization", String.class))
+                .doesNotContain("google").doesNotContain("Riya");
+
+        // The page is used once: the next login ends on the dashboard again.
+        browser.login().andExpectDashboard();
     }
 
     @Test

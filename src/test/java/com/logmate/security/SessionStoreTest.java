@@ -19,7 +19,9 @@ class SessionStoreTest extends IntegrationTest {
     SessionTimeout timeout;
 
     @ParameterizedTest(name = "a visitor on {0} gets no session")
-    @ValueSource(strings = {"/", "/?error", "/dashboard", "/api/me/entries", "/wp-admin", "/css/app.css", "/actuator/health/liveness"})
+    @ValueSource(strings = {"/", "/?error", "/dashboard", "/api/me/entries", "/wp-admin", "/css/app.css", "/actuator/health/liveness",
+            "/oauth2/authorize", "/oauth2/authorize?response_type=code&client_id=bot", "/oauth2/token", "/connect-claude",
+            "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/mcp", "/mcp"})
     void visitorsAndBotsNeverFillTheDatabase(String path) throws Exception {
         var response = mvc.perform(get(path)).andReturn().getResponse();
         assertThat(response.getCookie("SESSION")).isNull();
