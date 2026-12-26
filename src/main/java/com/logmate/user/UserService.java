@@ -23,6 +23,12 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public User getById(Long id) {
+        return users.findById(id)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    @Transactional(readOnly = true)
     public User getByUsername(String username) {
         return users.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("User '" + username + "' not found"));

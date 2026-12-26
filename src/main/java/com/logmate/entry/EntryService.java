@@ -19,6 +19,9 @@ import java.util.List;
  * @Validated + @Valid: the request is checked HERE, not only in the controller.
  * Claude's MCP tools call this service directly (they never pass through a controller),
  * so this is the one place where every caller gets the same checks.
+ *
+ * Private methods take a userId, which comes from CurrentUser. Only listPublic takes
+ * a username, because visitors open a public page by its username.
  */
 @Service
 @Validated
@@ -33,16 +36,15 @@ public class EntryService {
     }
 
     @Transactional
-    public Entry create(String username, @Valid EntryRequest req) {
-        User user = userService.getByUsername(username);
+    public Entry create(Long userId, @Valid EntryRequest req) {
+        User user = userService.getById(userId);
         Entry entry = new Entry(user, req.type());
         apply(entry, req);
         return entries.save(entry);
     }
 
     @Transactional(readOnly = true)
-    public List<Entry> list(String username, EntryType type) {
-        Long userId = userService.getByUsername(username).getId();
+    public List<Entry> list(Long userId, EntryType type) {
         return type == null
                 ? entries.findByUserIdOrderByEntryDateDescIdDesc(userId)
                 : entries.findByUserIdAndTypeOrderByEntryDateDescIdDesc(userId, type);
@@ -58,15 +60,14 @@ public class EntryService {
     }
 
     @Transactional(readOnly = true)
-    public Entry get(String username, Long id) {
-        Long userId = userService.getByUsername(username).getId();
+    public Entry get(Long userId, Long id) {
         return entries.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new NotFoundException("Entry " + id + " not found"));
     }
 
     @Transactional
-    public Entry update(String username, Long id, @Valid EntryRequest req) {
-        Entry entry = get(username, id);
+    public Entry update(Long userId, Long id, @Valid EntryRequest req) {
+        Entry entry = get(userId, id);
         entry.setType(req.type());
         apply(entry, req);
         return entry; // no save() needed: changes to a managed entity are saved at commit
@@ -74,8 +75,8 @@ public class EntryService {
 
     /** Changes only the status of a TASK, e.g. TODO -> DONE. Used by the MCP "complete_task" tool. */
     @Transactional
-    public Entry setTaskStatus(String username, Long id, TaskStatus status) {
-        Entry entry = get(username, id);
+    public Entry setTaskStatus(Long userId, Long id, TaskStatus status) {
+        Entry entry = get(userId, id);
         if (entry.getType() != EntryType.TASK) {
             throw new BadRequestException("Entry " + id + " is a " + entry.getType() + ", only TASK entries have a status");
         }
@@ -84,8 +85,8 @@ public class EntryService {
     }
 
     @Transactional
-    public void delete(String username, Long id) {
-        entries.delete(get(username, id));
+    public void delete(Long userId, Long id) {
+        entries.delete(get(userId, id));
     }
 
     /** Copies request fields onto the entity and enforces the task-status rule. */

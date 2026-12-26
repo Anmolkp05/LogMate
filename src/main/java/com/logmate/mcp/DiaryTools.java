@@ -7,6 +7,7 @@ import com.logmate.entry.EntryDtos.EntryResponse;
 import com.logmate.entry.EntryService;
 import com.logmate.entry.EntryType;
 import com.logmate.entry.TaskStatus;
+import com.logmate.security.CurrentUser;
 import com.logmate.user.Profile;
 import com.logmate.user.ProfileService;
 import com.logmate.user.ProfileUpdate;
@@ -17,7 +18,6 @@ import jakarta.validation.Validator;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
 import org.springframework.ai.mcp.annotation.McpToolParam;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -51,15 +51,15 @@ public class DiaryTools {
     private final ProfileService profiles;
     private final Validator validator;
 
-    /** Single-user for now: every tool works on this user's entries. */
-    private final String owner;
+    /** Every tool asks this for the user. No tool may accept a user id or username as a parameter. */
+    private final CurrentUser currentUser;
 
     public DiaryTools(EntryService service, ProfileService profiles, Validator validator,
-                          @Value("${logmate.owner-username}") String owner) {
+                          CurrentUser currentUser) {
         this.service = service;
         this.profiles = profiles;
         this.validator = validator;
-        this.owner = owner;
+        this.currentUser = currentUser;
     }
 
     @McpTool(name = "add_entry",
@@ -91,7 +91,7 @@ public class DiaryTools {
         Map<String, Object> extra = applyExtras(new HashMap<>(), links, highlights, featured);
         EntryRequest req = new EntryRequest(type, title, description, link, tags, status,
                 isPublic, parseDate(entryDate), extra);
-        return EntryResponse.from(service.create(owner, req));
+        return EntryResponse.from(service.create(currentUser.id(), req));
     }
 
     @McpTool(name = "list_entries",
@@ -105,7 +105,7 @@ public class DiaryTools {
             @McpToolParam(description = "Only this type: PROJECT, ACHIEVEMENT, LEARNING or TASK", required = false) EntryType type,
             @McpToolParam(description = "Only tasks with this status: TODO, IN_PROGRESS or DONE", required = false) TaskStatus status) {
 
-        return service.list(owner, type).stream()
+        return service.list(currentUser.id(), type).stream()
                 .filter(e -> status == null || e.getStatus() == status)
                 .map(EntryResponse::from)
                 .toList();
@@ -116,7 +116,7 @@ public class DiaryTools {
             annotations = @McpAnnotations(title = "Get entry", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public EntryResponse getEntry(@McpToolParam(description = "The entry id") Long id) {
-        return EntryResponse.from(service.get(owner, id));
+        return EntryResponse.from(service.get(currentUser.id(), id));
     }
 
     @McpTool(name = "update_entry",
@@ -139,7 +139,7 @@ public class DiaryTools {
             @McpToolParam(description = "Show first on the portfolio or not", required = false) Boolean featured) {
 
         // Partial update: start from what is stored, overwrite only what Claude sent.
-        Entry current = service.get(owner, id);
+        Entry current = service.get(currentUser.id(), id);
         Map<String, Object> extra = applyExtras(new HashMap<>(current.getExtra()), links, highlights, featured);
         EntryRequest req = new EntryRequest(
                 current.getType(),
@@ -151,7 +151,7 @@ public class DiaryTools {
                 isPublic != null ? isPublic : current.isPublic(),
                 entryDate != null ? parseDate(entryDate) : current.getEntryDate(),
                 extra);
-        return EntryResponse.from(service.update(owner, id, req));
+        return EntryResponse.from(service.update(currentUser.id(), id, req));
     }
 
     @McpTool(name = "complete_task",
@@ -159,7 +159,7 @@ public class DiaryTools {
             annotations = @McpAnnotations(title = "Complete task", readOnlyHint = false,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public EntryResponse completeTask(@McpToolParam(description = "The task's entry id") Long id) {
-        return EntryResponse.from(service.setTaskStatus(owner, id, TaskStatus.DONE));
+        return EntryResponse.from(service.setTaskStatus(currentUser.id(), id, TaskStatus.DONE));
     }
 
     @McpTool(name = "delete_entry",
@@ -167,7 +167,7 @@ public class DiaryTools {
             annotations = @McpAnnotations(title = "Delete entry", readOnlyHint = false,
                     destructiveHint = true, idempotentHint = true, openWorldHint = false))
     public String deleteEntry(@McpToolParam(description = "The entry id") Long id) {
-        service.delete(owner, id);
+        service.delete(currentUser.id(), id);
         return "Deleted entry " + id;
     }
 
@@ -179,7 +179,7 @@ public class DiaryTools {
             annotations = @McpAnnotations(title = "Get profile", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ProfileView getProfile() {
-        return profiles.get(owner);
+        return profiles.get(currentUser.id());
     }
 
     @McpTool(name = "update_profile",
@@ -202,7 +202,7 @@ public class DiaryTools {
             @McpToolParam(description = "Skill groups: [{\"category\":\"Backend\",\"items\":[\"Spring Boot\"]}]", required = false) List<Profile.SkillGroup> skills,
             @McpToolParam(description = "Headline numbers, max 8: [{\"value\":\"150+\",\"label\":\"DSA problems solved\"}]", required = false) List<Profile.Highlight> highlights) {
 
-        return profiles.update(owner, new ProfileUpdate(name, headline, about, location, email, availability,
+        return profiles.update(currentUser.id(), new ProfileUpdate(name, headline, about, location, email, availability,
                 links, education, skills, highlights));
     }
 
