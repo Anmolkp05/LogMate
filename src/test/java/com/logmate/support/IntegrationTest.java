@@ -1,5 +1,6 @@
 package com.logmate.support;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,10 +13,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.util.ObjectUtils;
 
 import java.util.List;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
@@ -47,7 +48,7 @@ public abstract class IntegrationTest {
     @BeforeEach
     void cleanDatabase() {
         // TRUNCATE empties the tables; RESTART IDENTITY resets ids to 1; CASCADE handles the foreign key.
-        jdbc.execute("TRUNCATE entries, users RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE entries, users, spring_session RESTART IDENTITY CASCADE");
     }
 
     /** Tests that call the MCP tools directly log in on this thread, so undo that for the next test. */
@@ -69,7 +70,22 @@ public abstract class IntegrationTest {
 
     /** For MockMvc requests: "this request comes from the browser of a logged-in user". */
     protected static RequestPostProcessor as(long userId) {
-        return request -> csrf().postProcessRequest(user(String.valueOf(userId)).postProcessRequest(request));
+        return request -> csrfToken().postProcessRequest(user(String.valueOf(userId)).postProcessRequest(request));
+    }
+
+    /**
+     * Proves that a write comes from our own page: the same token as a cookie and as a header.
+     *
+     * Spring's ready-made csrf() is not used, because it replaces the app's token store for all
+     * later tests with one that starts a session for every visitor.
+     */
+    protected static RequestPostProcessor csrfToken() {
+        return request -> {
+            Cookie token = new Cookie("XSRF-TOKEN", "test-csrf-token");
+            request.setCookies(ObjectUtils.addObjectToArray(request.getCookies(), token));
+            request.addHeader("X-XSRF-TOKEN", token.getValue());
+            return request;
+        };
     }
 
     protected RequestPostProcessor owner() {

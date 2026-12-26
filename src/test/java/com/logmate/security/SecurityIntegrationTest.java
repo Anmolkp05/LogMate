@@ -10,7 +10,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -59,7 +58,7 @@ class SecurityIntegrationTest extends IntegrationTest {
         var write = post("/api/me/entries").contentType("application/json").content(ENTRY);
         mvc.perform(write).andExpect(status().isForbidden());                             // neither
         mvc.perform(post("/api/me/entries").contentType("application/json").content(ENTRY)
-                .with(csrf())).andExpect(status().isUnauthorized());                      // only the token
+                .with(csrfToken())).andExpect(status().isUnauthorized());                      // only the token
         mvc.perform(post("/api/me/entries").contentType("application/json").content(ENTRY)
                 .with(user(String.valueOf(ownerId)))).andExpect(status().isForbidden());  // only the login
         assertThat(jdbc.queryForObject("SELECT count(*) FROM entries", Integer.class)).isZero();
