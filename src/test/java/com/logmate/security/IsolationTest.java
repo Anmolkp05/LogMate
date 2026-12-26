@@ -115,13 +115,13 @@ class IsolationTest extends IntegrationTest {
     static final Map<String, Attack> ATTACKS = new TreeMap<>(Map.of(
             "get_entry", (t, id) -> assertNotFound(() -> t.getEntry(id)),
             "update_entry", (t, id) -> assertNotFound(() ->
-                    t.updateEntry(id, "hacked", null, null, null, null, null, null, null, null, null)),
+                    t.updateEntry(id, "hacked", null, null, null, null, null, null, null)),
             "complete_task", (t, id) -> assertNotFound(() -> t.completeTask(id)),
             "delete_entry", (t, id) -> assertNotFound(() -> t.deleteEntry(id)),
             "list_entries", (t, id) -> assertThat(t.listEntries(null, null))
                     .extracting(EntryResponse::title).containsExactly("Riya's task"),
             "add_entry", (t, id) -> t.addEntry(EntryType.LEARNING, "Riya learned Flyway",
-                    null, null, null, null, null, null, null, null, null),
+                    null, null, null, null, null, null, null),
             "get_profile", (t, id) -> assertThat(t.getProfile().username()).isEqualTo("riya"),
             "update_profile", (t, id) -> t.updateProfile("Riya", null, "I am Riya",
                     null, null, null, null, null, null, null)));

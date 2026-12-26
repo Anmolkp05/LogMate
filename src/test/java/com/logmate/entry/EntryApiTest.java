@@ -52,14 +52,13 @@ class EntryApiTest extends IntegrationTest {
         @Test
         void createsAProjectWithAllFields() throws Exception {
             post("""
-                    {"type":"PROJECT","title":"  My Project  ","description":"Portfolio via Claude",
+                    {"type":"PROJECT","title":"  My Project  ","description":"Diary via Claude",
                      "link":"https://github.com/example/my-project","tags":["Java"," Spring ","java"],
-                     "isPublic":true,"entryDate":"2026-12-01","extra":{"stars":5,"stack":["boot","pg"]}}""")
+                     "entryDate":"2026-12-01","extra":{"stars":5,"stack":["boot","pg"]}}""")
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.id").isNumber())
                     .andExpect(jsonPath("$.title").value("My Project"))            // trimmed
                     .andExpect(jsonPath("$.tags", contains("java", "spring")))   // trimmed, lowercased, duplicates removed
-                    .andExpect(jsonPath("$.isPublic").value(true))
                     .andExpect(jsonPath("$.entryDate").value("2026-12-01"))
                     .andExpect(jsonPath("$.status").doesNotExist())
                     .andExpect(jsonPath("$.extra.stars").value(5))
@@ -70,7 +69,6 @@ class EntryApiTest extends IntegrationTest {
         void appliesSafeDefaults() throws Exception {
             post("{\"type\":\"LEARNING\",\"title\":\"Binary search\"}")
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.isPublic").value(false))   // private unless asked
                     .andExpect(jsonPath("$.entryDate").value(LocalDate.now().toString()))
                     .andExpect(jsonPath("$.tags", empty()))
                     .andExpect(jsonPath("$.extra").isMap());
@@ -208,12 +206,11 @@ class EntryApiTest extends IntegrationTest {
 
         @Test
         void updateReplacesTheEntry() throws Exception {
-            long id = createdId("{\"type\":\"PROJECT\",\"title\":\"v1\",\"tags\":[\"a\"],\"isPublic\":true}");
+            long id = createdId("{\"type\":\"PROJECT\",\"title\":\"v1\",\"tags\":[\"a\"]}");
             put(id, "{\"type\":\"PROJECT\",\"title\":\"v2\",\"tags\":[\"b\"]}")
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.title").value("v2"))
-                    .andExpect(jsonPath("$.tags", contains("b")))
-                    .andExpect(jsonPath("$.isPublic").value(false));
+                    .andExpect(jsonPath("$.tags", contains("b")));
         }
 
         @Test

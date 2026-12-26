@@ -93,7 +93,6 @@ public class EntryService {
         entry.setLink(req.link());
         entry.setTags(req.tags() == null ? null
                 : req.tags().stream().map(t -> t.trim().toLowerCase()).distinct().toList());
-        entry.setPublic(Boolean.TRUE.equals(req.isPublic()));
         entry.setEntryDate(req.entryDate());
         entry.setExtra(req.extra());
     }

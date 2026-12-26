@@ -75,16 +75,16 @@ class McpProtocolTest {
     }
 
     @Test
-    void addEntryOverMcpShowsUpOnThePublicApi() {
+    void addEntryOverMcpIsSaved() {
         try (McpSyncClient mcp = client("/mcp?api_key=" + API_KEY)) {
             mcp.initialize();
             McpSchema.CallToolResult result = mcp.callTool(new McpSchema.CallToolRequest("add_entry", Map.of(
-                    "type", "PROJECT", "title", "Added by Claude", "isPublic", true, "tags", java.util.List.of("MCP"))));
+                    "type", "PROJECT", "title", "Added by Claude", "tags", java.util.List.of("MCP"))));
 
             assertThat(result.isError()).isNotEqualTo(Boolean.TRUE);
         }
         assertThat(jdbc.queryForObject(
-                "SELECT title FROM entries WHERE is_public AND 'mcp' = ANY(tags)", String.class))
+                "SELECT title FROM entries WHERE 'mcp' = ANY(tags)", String.class))
                 .isEqualTo("Added by Claude");
     }
 
