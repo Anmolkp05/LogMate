@@ -1,11 +1,23 @@
 package com.logmate.entry;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface EntryRepository extends JpaRepository<Entry, Long> {
+/**
+ * Extends the small Repository interface, NOT JpaRepository, on purpose.
+ *
+ * JpaRepository would add findById(id), findAll(), deleteById(id)... for free, and they
+ * ignore who owns the entry. One careless call would leak another person's diary.
+ * Here such a call does not compile. Every search needs a userId.
+ */
+public interface EntryRepository extends Repository<Entry, Long> {
+
+    Entry save(Entry entry);
+
+    /** Takes an Entry, not an id, so the caller must first load it with findByIdAndUserId. */
+    void delete(Entry entry);
 
     List<Entry> findByUserIdOrderByEntryDateDescIdDesc(Long userId);
 
