@@ -85,6 +85,17 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
         </dependency>
+        <!-- Claude signs in to LogMate: one library gives out tokens, the other checks them.
+             These are the plain libraries, not the starters, because the starters also create
+             an RSA key and a token decoder that LogMate does not use. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-authorization-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-resource-server</artifactId>
+        </dependency>
         <!-- Keeps website logins in PostgreSQL instead of memory -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
