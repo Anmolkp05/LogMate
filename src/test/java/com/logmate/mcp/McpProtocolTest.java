@@ -1,5 +1,6 @@
 package com.logmate.mcp;
 
+import com.logmate.entry.EntryType;
 import com.logmate.support.FakeClaude;
 import com.logmate.support.TestcontainersConfiguration;
 import io.modelcontextprotocol.client.McpClient;
@@ -18,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,6 +104,23 @@ class McpProtocolTest {
         assertThat(jdbc.queryForObject(
                 "SELECT title FROM entries WHERE 'mcp' = ANY(tags)", String.class))
                 .isEqualTo("Added by Claude");
+    }
+
+    @Test
+    void claudeIsToldAboutEveryEntryType() throws Exception {
+        try (McpSyncClient mcp = clientOf(riya)) {
+            mcp.initialize();
+            McpSchema.Tool add = mcp.listTools().tools().stream()
+                    .filter(t -> t.name().equals("add_entry")).findFirst().orElseThrow();
+
+            // Claude only knows what is written here. A new type that is missing would never be used.
+            assertThat(Arrays.stream(EntryType.values()).map(Enum::name))
+                    .allSatisfy(type -> assertThat(add.description()).contains(type));
+
+            assertThat(mcp.callTool(new McpSchema.CallToolRequest("add_entry", Map.of(
+                    "type", "DIARY", "title", "A good day"))).isError()).isNotEqualTo(Boolean.TRUE);
+        }
+        assertThat(jdbc.queryForObject("SELECT type FROM entries", String.class)).isEqualTo("DIARY");
     }
 
     @Test

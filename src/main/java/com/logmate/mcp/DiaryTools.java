@@ -67,14 +67,15 @@ public class DiaryTools {
     @McpTool(name = "add_entry",
             description = """
                     Add a new item to the user's LogMate log. Use type PROJECT for something they built, \
-                    ACHIEVEMENT for an award/certificate/win, LEARNING for something they learned (daily log), \
-                    TASK for a todo. Everything is private: only the user can see it. For projects, put the main link \
+                    ACHIEVEMENT for an award/certificate/win, LEARNING for something they learned, \
+                    TASK for a todo, DIARY for a personal note about their day, like how it went or how they felt. \
+                    For DIARY, keep the user's own words in `description` and make a short title from them. Everything is private: only the user can see it. For projects, put the main link \
                     (usually GitHub) in `link`, extra links (live demo, frontend repo...) in `links`, and \
                     resume-style bullet points in `highlights`.""",
             annotations = @McpAnnotations(title = "Add entry", readOnlyHint = false,
                     destructiveHint = false, idempotentHint = false, openWorldHint = false))
     public EntryResponse addEntry(
-            @McpToolParam(description = "PROJECT, ACHIEVEMENT, LEARNING or TASK") EntryType type,
+            @McpToolParam(description = "PROJECT, ACHIEVEMENT, LEARNING, TASK or DIARY") EntryType type,
             @McpToolParam(description = "Short title, max 200 characters") String title,
             @McpToolParam(description = "Longer details", required = false) String description,
             @McpToolParam(description = "A URL, e.g. GitHub repo or certificate link", required = false) String link,
@@ -103,7 +104,7 @@ public class DiaryTools {
             annotations = @McpAnnotations(title = "List entries", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public EntryPage listEntries(
-            @McpToolParam(description = "Only this type: PROJECT, ACHIEVEMENT, LEARNING or TASK", required = false) EntryType type,
+            @McpToolParam(description = "Only this type: PROJECT, ACHIEVEMENT, LEARNING, TASK or DIARY", required = false) EntryType type,
             @McpToolParam(description = "Only tasks with this status: TODO, IN_PROGRESS or DONE", required = false) TaskStatus status,
             @McpToolParam(description = "Page number, starting at 0. Defaults to 0", required = false) Integer page,
             @McpToolParam(description = "Entries per page, 1 to 50. Defaults to 20", required = false) Integer size) {

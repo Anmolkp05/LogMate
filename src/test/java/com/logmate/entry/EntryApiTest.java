@@ -89,6 +89,24 @@ class EntryApiTest extends IntegrationTest {
         }
 
         @Test
+        void createsADiaryNoteAndFindsItByType() throws Exception {
+            createdId("{\"type\":\"TASK\",\"title\":\"Revise graphs\"}");
+            post("{\"type\":\"DIARY\",\"title\":\"A good day\",\"description\":\"I solved my first hard problem\"}")
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.type").value("DIARY"))
+                    .andExpect(jsonPath("$.status").doesNotExist());
+
+            getPath(BASE + "?type=DIARY").andExpect(jsonPath("$.entries[*].title", contains("A good day")));
+        }
+
+        @Test
+        void aDiaryNoteCanNotBeDone() throws Exception {
+            post("{\"type\":\"DIARY\",\"title\":\"A good day\",\"status\":\"DONE\"}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString("only allowed for TASK")));
+        }
+
+        @Test
         void extraMayContainJsonNulls() throws Exception {
             // Used to crash with a 500 (Map.copyOf does not allow nulls).
             post("{\"type\":\"PROJECT\",\"title\":\"X\",\"extra\":{\"demo\":null,\"nested\":{\"a\":null}}}")
