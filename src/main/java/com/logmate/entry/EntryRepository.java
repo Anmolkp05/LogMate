@@ -5,7 +5,6 @@ import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,11 +46,11 @@ public interface EntryRepository extends Repository<Entry, Long> {
             WHERE e.user.id = :userId GROUP BY e.type, e.status""")
     List<TypeCount> countByTypeForUserId(Long userId);
 
-    /** Both dates are included. Dates without entries are not in the answer. */
+    /** Dates without entries are not in the answer. */
     @Query("""
             SELECT new com.logmate.entry.DayCount(e.entryDate, COUNT(e)) FROM Entry e
-            WHERE e.user.id = :userId AND e.entryDate BETWEEN :from AND :to GROUP BY e.entryDate""")
-    List<DayCount> countByDayForUserId(Long userId, LocalDate from, LocalDate to);
+            WHERE e.user.id = :userId GROUP BY e.entryDate""")
+    List<DayCount> countByDayForUserId(Long userId);
 
     // Look up by id AND owner, so one user can never touch another user's entry
     Optional<Entry> findByIdAndUserId(Long id, Long userId);

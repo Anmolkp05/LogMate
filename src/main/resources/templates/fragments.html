@@ -37,6 +37,42 @@
     <input type="hidden" name="page" th:if="${page}" th:value="${page}">
 </th:block>
 
+<!-- Says what just happened, once. -->
+<div class="toast" role="status" th:fragment="notice">
+    <svg th:replace="~{fragments :: icon('check')}"></svg>
+    <p th:text="${notice}">Added: Revise graphs</p>
+</div>
+
+<!-- The fields that adding and editing share. f = an EntryForm, or null for an empty form. -->
+<div class="fields" th:fragment="fields(f)">
+    <label class="wide">Details <textarea name="description" rows="4" maxlength="5000" th:text="${f?.description}"></textarea></label>
+    <label>Tags <input name="tags" placeholder="java, dsa" maxlength="800" th:value="${f?.tags}"></label>
+    <label>Link <input name="link" type="url" placeholder="https://" maxlength="500" th:value="${f?.link}"></label>
+    <label>Date <input name="date" type="date" th:value="${f?.date}"></label>
+</div>
+
+<!-- Add an entry by hand. On a tab the type is known, on the overview (t = null) the person picks it. -->
+<form class="add card-box" th:fragment="add(t)" th:action="@{/dashboard/entries}" method="post">
+    <label class="ask" for="title" th:text="${t == null ? 'What did you do today?' : 'Add to ' + #strings.toLowerCase(t.label)}">What did you do today?</label>
+    <div class="line">
+        <input id="title" name="title" required maxlength="200" autocomplete="off" th:placeholder="${t == null ? 'Solved my first hard graph problem' : t.sample}">
+        <button class="sun" type="submit">Add</button>
+    </div>
+    <input type="hidden" name="type" th:if="${t}" th:value="${t.type}">
+    <input type="hidden" name="back" th:if="${t}" th:value="${t.type}">
+    <fieldset th:unless="${t}">
+        <legend>Save it as</legend>
+        <label th:each="each, row : ${tabs}" th:class="${each.icon}">
+            <input type="radio" name="type" th:value="${each.type}" th:checked="${row.first}">
+            <span><svg th:replace="~{fragments :: icon(${each.icon})}"></svg><span th:text="${each.one}">Task</span></span>
+        </label>
+    </fieldset>
+    <details>
+        <summary>Add details, tags, a link or another date</summary>
+        <div th:replace="~{fragments :: fields(null)}"></div>
+    </details>
+</form>
+
 <!-- Shown once, right after a task was marked done. -->
 <div class="toast" role="status" th:fragment="undo">
     <svg th:replace="~{fragments :: icon('check')}"></svg>
@@ -74,18 +110,19 @@
             <a th:if="${e.link}" th:href="${e.link}" rel="noopener noreferrer">Open link<svg th:replace="~{fragments :: icon('link')}"></svg></a>
             <a th:each="l : ${e.links}" th:href="${l.url}" rel="noopener noreferrer"><span th:text="${l.label}">Demo</span><svg th:replace="~{fragments :: icon('link')}"></svg></a>
         </p>
+        <a class="edit" th:href="@{/dashboard/entries/{id}/edit(id=${e.id})}" th:attr="aria-label=|Edit: ${e.title}|">Edit</a>
         <p class="tags" th:unless="${e.tags.isEmpty()}"><span th:each="t : ${e.tags}" th:text="${t}">java</span></p>
     </div>
 </article>
 
 <!-- One block of the overview: a tab and its newest entries. -->
-<section th:fragment="latest(t, title, list)" th:classappend="${t.icon}">
+<section class="card-box" th:fragment="latest(t, title, list)" th:classappend="${t.icon}">
     <div class="bar">
         <h2><span class="chip"><svg th:replace="~{fragments :: icon(${t.icon})}"></svg></span><span th:text="${title}">Projects</span></h2>
         <a th:href="@{/dashboard(type=${t.type})}" th:attr="aria-label=|See all: ${t.label}|">See all</a>
     </div>
     <th:block th:each="e : ${list}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
-    <p class="empty" th:if="${list.isEmpty()}">Nothing here yet. Tell your Claude: <q th:text="${t.example}">add a task</q></p>
+    <p class="empty" th:if="${list.isEmpty()}">Nothing here yet. Add one yourself, or tell your Claude: <q th:text="${t.example}">add a task</q></p>
 </section>
 </body>
 </html>

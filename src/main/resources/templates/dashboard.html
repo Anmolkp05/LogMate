@@ -8,9 +8,11 @@
         <div>
             <h1 th:text="|Hello, ${name}|">Hello</h1>
             <p class="headline" th:if="${headline}" th:text="${headline}">Student</p>
-            <p class="today" th:with="open=${counts.getOrDefault('TASKS', 0)}">
-                <b th:text="${open}">3</b> <span th:text="${open == 1 ? 'task is open' : 'tasks are open'}">tasks are open</span>
-            </p>
+            <dl class="stats" th:with="open=${counts.getOrDefault('TASKS', 0)}">
+                <div><dt th:text="${open == 1 ? 'open task' : 'open tasks'}">open tasks</dt><dd th:text="${open}">3</dd></div>
+                <div><dt >day streak</dt><dd th:text="${activity.streak}">12</dd></div>
+                <div><dt th:text="${activity.today == 1 ? 'entry today' : 'entries today'}">entries today</dt><dd th:text="${activity.today}">1</dd></div>
+            </dl>
         </div>
         <figure>
             <div class="calendar" role="img" th:attr="aria-label=|${activity.total} entries in the last 26 weeks|">
@@ -28,15 +30,18 @@
     </div>
 
     <div class="sheet">
+        <form th:replace="~{fragments :: add(null)}"></form>
         <th:block th:if="${doneId}"><div th:replace="~{fragments :: undo}"></div></th:block>
+        <th:block th:if="${notice}"><div th:replace="~{fragments :: notice}"></div></th:block>
 
-        <section class="panel" th:unless="${connected}">
-            <h2>Connect your Claude</h2>
-            <p>Your Claude is not connected. In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
+        <details class="card-box" th:unless="${connected}" th:open="${counts.isEmpty()}">
+            <summary>Connect your Claude</summary>
+            <p>Your Claude is not connected. You can add everything by hand, but with Claude you just say it.</p>
+            <p>In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
             <p><code th:text="${mcpUrl}">https://example.com/mcp</code></p>
             <p>In Claude Code, run these two commands:</p>
             <p><code th:text="|claude mcp add --transport http logmate ${mcpUrl}|">claude mcp add</code><code>claude mcp login logmate</code></p>
-        </section>
+        </details>
 
         <div class="columns">
             <div>
@@ -48,7 +53,7 @@
             </div>
         </div>
 
-        <details class="panel" th:if="${hasDetails}">
+        <details class="card-box" th:if="${hasDetails}">
             <summary>My details</summary>
             <p class="description" th:if="${profile.about}" th:text="${profile.about}">About me</p>
             <dl>
@@ -69,12 +74,12 @@
             </p>
         </details>
 
-        <section class="panel connected" th:if="${connected}">
+        <section class="card-box connected" th:if="${connected}">
             <div>
-                <h2>Your Claude is connected</h2>
+                <h2>Your Claude is connected <span class="badge">Active</span></h2>
                 <p class="muted">After you disconnect, Claude loses access within 15 minutes. Your entries stay here.</p>
             </div>
-            <form th:action="@{/dashboard/disconnect}" method="post"><button type="submit">Disconnect Claude</button></form>
+            <form th:action="@{/dashboard/disconnect}" method="post"><button class="danger" type="submit">Disconnect Claude</button></form>
         </section>
     </div>
 </main>
