@@ -2,6 +2,8 @@ package com.logmate.web;
 
 import com.logmate.entry.EntryType;
 
+import java.util.Locale;
+
 /** The tabs of the dashboard, in the order they appear. Each one lists a single type of entry. */
 enum Tab {
 
@@ -32,6 +34,9 @@ enum Tab {
 
     public EntryType getType() { return type; }
     public String getLabel() { return label; }
+
+    /** The name of its picture in icons.svg, and of its colour in app.css. */
+    public String getIcon() { return type.name().toLowerCase(Locale.ROOT); }
 
     /** What a person can say to Claude to fill an empty tab. */
     public String getExample() { return example; }

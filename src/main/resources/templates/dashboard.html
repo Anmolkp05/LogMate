@@ -2,62 +2,81 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('My diary')}"></head>
 <body class="app">
-<header th:replace="~{fragments :: top(null)}"></header>
+<header th:replace="~{fragments :: side(null)}"></header>
 <main>
-    <h1 th:text="|Hello, ${name}|">Hello</h1>
-    <p class="headline" th:if="${headline}" th:text="${headline}">Student</p>
-
-    <details th:if="${hasDetails}">
-        <summary>My details</summary>
-        <p class="description" th:if="${profile.about}" th:text="${profile.about}">About me</p>
-        <dl>
-            <th:block th:if="${profile.location}"><dt>Location</dt><dd th:text="${profile.location}">Assam</dd></th:block>
-            <th:block th:if="${profile.email}"><dt>Email</dt><dd th:text="${profile.email}">a@b.c</dd></th:block>
-            <th:block th:if="${profile.availability}"><dt>Availability</dt><dd th:text="${profile.availability}">Open</dd></th:block>
-            <th:block th:each="h : ${profile.highlights}"><dt th:text="${h.label}">Problems solved</dt><dd th:text="${h.value}">150+</dd></th:block>
-            <th:block th:each="s : ${profile.skills}"><dt th:text="${s.category}">Backend</dt><dd th:text="${#strings.listJoin(s.items, ', ')}">Java</dd></th:block>
-            <th:block th:each="s : ${profile.education}">
-                <dt th:text="${s.institution}">University</dt>
-                <dd>
-                    <span th:each="line : ${ {s.degree, s.period, s.score, s.details} }" th:if="${line}" th:text="${line}">BTech</span>
-                </dd>
-            </th:block>
-        </dl>
-        <p class="links" th:unless="${profile.links.isEmpty()}">
-            <a th:each="l : ${profile.links}" th:href="${l.url}" th:text="${l.label}" rel="noopener noreferrer">GitHub</a>
-        </p>
-    </details>
-
-    <section class="claude" th:unless="${connected}">
-        <h2>Connect your Claude</h2>
-        <p>Your Claude is not connected. In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
-        <p><code th:text="${mcpUrl}">https://example.com/mcp</code></p>
-        <p>In Claude Code, run these two commands:</p>
-        <p><code th:text="|claude mcp add --transport http logmate ${mcpUrl}|">claude mcp add</code><code>claude mcp login logmate</code></p>
-    </section>
-
-    <section>
-        <div class="bar"><h2>Open tasks</h2><a href="/dashboard?type=TASK" aria-label="See all: Tasks">See all</a></div>
-        <p class="empty" th:if="${openTasks.isEmpty()}">No open tasks.</p>
-        <th:block th:each="e : ${openTasks}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
-    </section>
-
-    <section th:each="group : ${latest}" th:unless="${group.value.isEmpty()}">
-        <div class="bar">
-            <h2 th:text="${group.key.label}">Projects</h2>
-            <a th:href="@{/dashboard(type=${group.key.type})}" th:attr="aria-label=|See all: ${group.key.label}|">See all</a>
+    <div class="hero">
+        <div>
+            <h1 th:text="|Hello, ${name}|">Hello</h1>
+            <p class="headline" th:if="${headline}" th:text="${headline}">Student</p>
+            <p class="today" th:with="open=${counts.getOrDefault('TASKS', 0)}">
+                <b th:text="${open}">3</b> <span th:text="${open == 1 ? 'task is open' : 'tasks are open'}">tasks are open</span>
+            </p>
         </div>
-        <th:block th:each="e : ${group.value}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
-    </section>
+        <figure>
+            <div class="calendar" role="img" th:attr="aria-label=|${activity.total} entries in the last 26 weeks|">
+                <div class="week" th:each="week : ${activity.weeks}">
+                    <span class="month" th:text="${week.month}">Dec</span>
+                    <i th:each="day : ${week.days}" th:class="|l${day.level}|"
+                       th:title="|${#temporals.format(day.date, 'd MMM yyyy', new java.util.Locale('en'))}: ${day.count}|"></i>
+                </div>
+            </div>
+            <figcaption>
+                <span><b th:text="${activity.total}">41</b> <span th:text="${activity.total == 1 ? 'entry' : 'entries'}">entries</span> in 26 weeks</span>
+                <span class="scale">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span>
+            </figcaption>
+        </figure>
+    </div>
 
-    <section th:if="${connected}">
-        <h2>Claude</h2>
-        <p>Your Claude is connected.</p>
-        <form th:action="@{/dashboard/disconnect}" method="post">
-            <button class="small" type="submit">Disconnect Claude</button>
-        </form>
-        <p class="muted">Claude loses access within 15 minutes. Your entries stay here.</p>
-    </section>
+    <div class="sheet">
+        <th:block th:if="${doneId}"><div th:replace="~{fragments :: undo}"></div></th:block>
+
+        <section class="panel" th:unless="${connected}">
+            <h2>Connect your Claude</h2>
+            <p>Your Claude is not connected. In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
+            <p><code th:text="${mcpUrl}">https://example.com/mcp</code></p>
+            <p>In Claude Code, run these two commands:</p>
+            <p><code th:text="|claude mcp add --transport http logmate ${mcpUrl}|">claude mcp add</code><code>claude mcp login logmate</code></p>
+        </section>
+
+        <div class="columns">
+            <div>
+                <th:block th:each="t : ${tabs}" th:if="${t.name() == 'TASKS'}"><section th:replace="~{fragments :: latest(${t}, 'Open tasks', ${openTasks})}"></section></th:block>
+                <th:block th:each="g : ${latest}" th:if="${g.key.name() == 'PROJECTS'}"><section th:replace="~{fragments :: latest(${g.key}, ${g.key.label}, ${g.value})}"></section></th:block>
+            </div>
+            <div>
+                <th:block th:each="g : ${latest}" th:if="${g.key.name() != 'PROJECTS'}"><section th:replace="~{fragments :: latest(${g.key}, ${g.key.label}, ${g.value})}"></section></th:block>
+            </div>
+        </div>
+
+        <details class="panel" th:if="${hasDetails}">
+            <summary>My details</summary>
+            <p class="description" th:if="${profile.about}" th:text="${profile.about}">About me</p>
+            <dl>
+                <th:block th:if="${profile.location}"><dt>Location</dt><dd th:text="${profile.location}">Assam</dd></th:block>
+                <th:block th:if="${profile.email}"><dt>Email</dt><dd th:text="${profile.email}">a@b.c</dd></th:block>
+                <th:block th:if="${profile.availability}"><dt>Availability</dt><dd th:text="${profile.availability}">Open</dd></th:block>
+                <th:block th:each="h : ${profile.highlights}"><dt th:text="${h.label}">Problems solved</dt><dd th:text="${h.value}">150+</dd></th:block>
+                <th:block th:each="s : ${profile.skills}"><dt th:text="${s.category}">Backend</dt><dd th:text="${#strings.listJoin(s.items, ', ')}">Java</dd></th:block>
+                <th:block th:each="s : ${profile.education}">
+                    <dt th:text="${s.institution}">University</dt>
+                    <dd>
+                        <span th:each="line : ${ {s.degree, s.period, s.score, s.details} }" th:if="${line}" th:text="${line}">BTech</span>
+                    </dd>
+                </th:block>
+            </dl>
+            <p class="links" th:unless="${profile.links.isEmpty()}">
+                <a th:each="l : ${profile.links}" th:href="${l.url}" rel="noopener noreferrer"><span th:text="${l.label}">GitHub</span><svg th:replace="~{fragments :: icon('link')}"></svg></a>
+            </p>
+        </details>
+
+        <section class="panel connected" th:if="${connected}">
+            <div>
+                <h2>Your Claude is connected</h2>
+                <p class="muted">After you disconnect, Claude loses access within 15 minutes. Your entries stay here.</p>
+            </div>
+            <form th:action="@{/dashboard/disconnect}" method="post"><button type="submit">Disconnect Claude</button></form>
+        </section>
+    </div>
 </main>
 </body>
 </html>

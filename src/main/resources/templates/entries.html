@@ -2,32 +2,37 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head(${tab.label})}"></head>
 <body class="app">
-<header th:replace="~{fragments :: top(${tab})}"></header>
-<main>
-    <h1 th:text="${tab.label}">Tasks</h1>
+<header th:replace="~{fragments :: side(${tab})}"></header>
+<main th:class="${tab.icon}">
+    <div class="hero">
+        <h1 th:text="${tab.label}">Tasks</h1>
+        <nav class="filters" aria-label="Status" th:if="${tab.name() == 'TASKS'}">
+            <a th:href="@{/dashboard(type=TASK)}" th:attr="aria-current=${status == null ? 'page' : null}">All</a>
+            <a th:href="@{/dashboard(type=TASK,status=TODO)}" th:attr="aria-current=${status?.name() == 'TODO' ? 'page' : null}">To do</a>
+            <a th:href="@{/dashboard(type=TASK,status=IN_PROGRESS)}" th:attr="aria-current=${status?.name() == 'IN_PROGRESS' ? 'page' : null}">In progress</a>
+            <a th:href="@{/dashboard(type=TASK,status=DONE)}" th:attr="aria-current=${status?.name() == 'DONE' ? 'page' : null}">Done</a>
+        </nav>
+        <span class="chip big" th:unless="${tab.name() == 'TASKS'}"><svg th:replace="~{fragments :: icon(${tab.icon})}"></svg></span>
+    </div>
 
-    <nav class="filters" aria-label="Status" th:if="${tab.name() == 'TASKS'}">
-        <a th:href="@{/dashboard(type=TASK)}" th:attr="aria-current=${status == null ? 'page' : null}">All</a>
-        <a th:href="@{/dashboard(type=TASK,status=TODO)}" th:attr="aria-current=${status?.name() == 'TODO' ? 'page' : null}">To do</a>
-        <a th:href="@{/dashboard(type=TASK,status=IN_PROGRESS)}" th:attr="aria-current=${status?.name() == 'IN_PROGRESS' ? 'page' : null}">In progress</a>
-        <a th:href="@{/dashboard(type=TASK,status=DONE)}" th:attr="aria-current=${status?.name() == 'DONE' ? 'page' : null}">Done</a>
-    </nav>
+    <div class="sheet">
+        <th:block th:if="${doneId}"><div th:replace="~{fragments :: undo}"></div></th:block>
+        <section class="list">
+            <th:block th:each="e : ${entries}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
+            <th:block th:if="${entries.isEmpty()}">
+                <p class="empty" th:if="${page > 0 or status != null}">Nothing here.</p>
+                <p class="empty" th:unless="${page > 0 or status != null}">
+                    Nothing here yet. Tell your Claude: <q th:text="${tab.example}">add a task</q>
+                </p>
+            </th:block>
+        </section>
 
-    <section>
-        <th:block th:each="e : ${entries}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
-        <th:block th:if="${entries.isEmpty()}">
-            <p class="empty" th:if="${page > 0 or status != null}">Nothing here.</p>
-            <p class="empty" th:unless="${page > 0 or status != null}">
-                Nothing here yet. Tell your Claude: <q th:text="${tab.example}">add a task</q>
-            </p>
-        </th:block>
-    </section>
-
-    <nav class="bar" aria-label="Pages" th:if="${page > 0 or hasMore}">
-        <a th:if="${page > 0}" th:href="@{/dashboard(type=${tab.type},status=${status},page=${page - 1})}">Newer</a>
-        <span th:text="|Page ${page + 1}|">Page 1</span>
-        <a th:if="${hasMore}" th:href="@{/dashboard(type=${tab.type},status=${status},page=${page + 1})}">Older</a>
-    </nav>
+        <nav class="pages" aria-label="Pages" th:if="${page > 0 or hasMore}">
+            <a class="button" th:if="${page > 0}" th:href="@{/dashboard(type=${tab.type},status=${status},page=${page - 1})}">Newer</a>
+            <span th:text="|Page ${page + 1}|">Page 1</span>
+            <a class="button" th:if="${hasMore}" th:href="@{/dashboard(type=${tab.type},status=${status},page=${page + 1})}">Older</a>
+        </nav>
+    </div>
 </main>
 </body>
 </html>
