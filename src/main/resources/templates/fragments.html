@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Pieces that several pages share. Each page pulls them in with th:replace. -->
+
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} - LogMate|">LogMate</title>
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+
+<body>
+<!-- current = the open Tab, or null on the overview -->
+<header class="top" th:fragment="top(current)">
+    <div class="bar">
+        <a class="brand" href="/dashboard">LogMate</a>
+        <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
+        <form th:action="@{/logout}" method="post"><button class="small" type="submit">Log out</button></form>
+    </div>
+    <nav aria-label="Diary">
+        <a href="/dashboard" th:attr="aria-current=${current == null ? 'page' : null}">Overview</a>
+        <a th:each="t : ${tabs}" th:href="@{/dashboard(type=${t.type})}" th:text="${t.label}"
+           th:attr="aria-current=${t == current ? 'page' : null}">Tasks</a>
+    </nav>
+</header>
+
+<!-- th:text escapes everything, so text written by a person or by Claude never becomes HTML. -->
+<article class="entry" th:fragment="entry(e)">
+    <div class="entry-text">
+        <h3 th:text="${e.title}">Title</h3>
+        <p class="meta">
+            <span class="status" th:if="${e.status}" th:classappend="${e.status.name() == 'DONE' ? 'is-done' : ''}"
+                  th:text="${e.statusLabel()}">To do</span>
+            <time th:datetime="${e.date}" th:text="${#temporals.format(e.date, 'd MMM yyyy', new java.util.Locale('en'))}">1 Jan 2026</time>
+        </p>
+        <p class="description" th:if="${e.description}" th:text="${e.description}">Details</p>
+        <ul th:unless="${e.highlights.isEmpty()}"><li th:each="h : ${e.highlights}" th:text="${h}">Point</li></ul>
+        <p class="links" th:if="${e.link != null or !e.links.isEmpty()}">
+            <a th:if="${e.link}" th:href="${e.link}" rel="noopener noreferrer">Open link</a>
+            <a th:each="l : ${e.links}" th:href="${l.url}" th:text="${l.label}" rel="noopener noreferrer">Demo</a>
+        </p>
+        <p class="tags" th:unless="${e.tags.isEmpty()}"><span th:each="t : ${e.tags}" th:text="${t}">java</span></p>
+    </div>
+</article>
+</body>
+</html>

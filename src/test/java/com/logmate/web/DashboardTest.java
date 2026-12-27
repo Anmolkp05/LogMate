@@ -1,0 +1,159 @@
+package com.logmate.web;
+
+import com.logmate.support.IntegrationTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** The pages a person sees after the login. IsolationTest checks that they show only their own data. */
+class DashboardTest extends IntegrationTest {
+
+    @BeforeEach
+    void setUp() {
+        createOwner();
+    }
+
+    // ---------- overview ----------
+
+    @Test
+    void anEmptyDiaryOpens() throws Exception {
+        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "No open tasks", "not connected")
+                .doesNotContain("See all: Diary", "My details");
+    }
+
+    @Test
+    void showsStartedTasksFirstAndHidesFinishedOnes() throws Exception {
+        insert("TASK", "finished", "DONE");
+        insert("TASK", "started", "IN_PROGRESS");
+        for (int i = 1; i <= 6; i++) {
+            insert("TASK", "todo " + i, "TODO");
+        }
+        assertThat(titles(open("/dashboard"))).containsExactly("started", "todo 6", "todo 5", "todo 4", "todo 3");
+    }
+
+    @Test
+    void showsTheNewestThreeOfEveryOtherType() throws Exception {
+        for (String type : List.of("ACHIEVEMENT", "PROJECT", "LEARNING", "DIARY")) {
+            for (int i = 1; i <= 4; i++) {
+                insert(type, type + i, null);
+            }
+        }
+        assertThat(titles(open("/dashboard"))).containsExactly(
+                "ACHIEVEMENT4", "ACHIEVEMENT3", "ACHIEVEMENT2", "PROJECT4", "PROJECT3", "PROJECT2",
+                "LEARNING4", "LEARNING3", "LEARNING2", "DIARY4", "DIARY3", "DIARY2");
+    }
+
+    @Test
+    void showsMyDetails() throws Exception {
+        jdbc.update("""
+                UPDATE users SET profile = '{"about":"I like Java","location":"Jorhat",
+                  "links":[{"label":"GitHub","url":"https://github.com/x"}],
+                  "skills":[{"category":"Backend","items":["Spring","SQL"]}],
+                  "education":[{"institution":"My University","degree":"BTech"}],
+                  "highlights":[{"value":"150+","label":"Problems solved"}]}'""");
+        assertThat(open("/dashboard")).contains("My details", "I like Java", "Jorhat", "href=\"https://github.com/x\"",
+                "Spring, SQL", "My University", "BTech", "150+", "Problems solved");
+    }
+
+    // ---------- tabs ----------
+
+    @ParameterizedTest
+    @EnumSource(Tab.class)
+    void everyTabShowsOnlyItsOwnType(Tab tab) throws Exception {
+        assertThat(open("/dashboard?type=" + tab.getType())).contains("Nothing here yet");
+        for (Tab each : Tab.values()) {
+            insert(each.getType().name(), "a " + each, each == Tab.TASKS ? "TODO" : null);
+        }
+        assertThat(titles(open("/dashboard?type=" + tab.getType()))).containsExactly("a " + tab);
+    }
+
+    @Test
+    void tasksCanBeFilteredByStatus() throws Exception {
+        insert("TASK", "finished", "DONE");
+        insert("TASK", "started", "IN_PROGRESS");
+        assertThat(titles(open("/dashboard?type=TASK"))).containsExactly("started", "finished");
+        assertThat(titles(open("/dashboard?type=TASK&status=DONE"))).containsExactly("finished");
+        assertThat(open("/dashboard?type=TASK&status=TODO")).contains("Nothing here.");
+    }
+
+    @Test
+    void longListsComeInPages() throws Exception {
+        for (int i = 1; i <= 21; i++) {
+            insert("TASK", "t" + i, "TODO");
+        }
+        String first = open("/dashboard?type=TASK&status=TODO");
+        assertThat(titles(first)).hasSize(20);
+        assertThat(first).contains("Older").doesNotContain("Newer");
+
+        // Follow the real link, so a wrong address in it fails the test.
+        String second = open(find(first, "href=\"([^\"]+)\">Older").replace("&amp;", "&"));
+        assertThat(titles(second)).containsExactly("t1");
+        assertThat(second).contains("Newer", "Page 2").doesNotContain("Older");
+    }
+
+    @ParameterizedTest(name = "{0} gives a page, not JSON")
+    @ValueSource(strings = {"type=NOPE", "type=TASK&status=NOPE", "type=TASK&page=-1", "type=TASK&page=x"})
+    void aWrongAddressGivesAReadablePage(String query) throws Exception {
+        mvc.perform(get("/dashboard?" + query).with(owner())).andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("text/html"))
+                .andExpect(content().string(containsString("Back to my diary")));
+    }
+
+    // ---------- text and links written by people and by Claude ----------
+
+    @Test
+    void textNeverBecomesHtml() throws Exception {
+        jdbc.update("""
+                INSERT INTO entries (user_id, type, title, description, tags, extra)
+                VALUES (?, 'PROJECT', '<script>t</script>', '<script>d</script>', '{<script>}', '{"highlights":["<script>h</script>"]}')""", ownerId);
+        assertThat(open("/dashboard?type=PROJECT")).contains("&lt;script&gt;t", "&lt;script&gt;d", "&lt;script&gt;h")
+                .doesNotContain("<script");
+    }
+
+    @Test
+    void showsExtraLinksAndPointsButSkipsWhatLooksWrong() throws Exception {
+        jdbc.update("""
+                INSERT INTO entries (user_id, type, title, link, extra) VALUES (?, 'PROJECT', 'app', 'https://main.example', '
+                  {"links":[{"label":"Demo","url":"https://demo.example"},{"label":"Bad","url":"javascript:alert(1)"},
+                            {"label":"No url"},{"url":"https://nolabel.example"},{"label":5,"url":6},"text",null],
+                   "highlights":["Fast",7,null], "stars":5}')""", ownerId);
+        insert("PROJECT", "other", null);
+        jdbc.update("UPDATE entries SET extra = '{\"links\":\"text\",\"highlights\":{\"a\":1}}' WHERE title = 'other'");
+
+        assertThat(open("/dashboard?type=PROJECT"))
+                .contains("href=\"https://main.example\"", "href=\"https://demo.example\"", "Demo", "<li>Fast</li>")
+                .doesNotContain("javascript:", "Bad", "No url", "nolabel");
+    }
+
+    // ---------- helpers ----------
+
+    private String open(String path) throws Exception {
+        return mvc.perform(get(path).with(owner())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private long insert(String type, String title, String status) {
+        return jdbc.queryForObject("INSERT INTO entries (user_id, type, title, status) VALUES (?, ?, ?, ?) RETURNING id",
+                Long.class, ownerId, type, title, status);
+    }
+
+    private static List<String> titles(String html) {
+        return Pattern.compile("<h3>([^<]*)</h3>").matcher(html).results().map(m -> m.group(1)).toList();
+    }
+
+    private static String find(String html, String regex) {
+        Matcher matcher = Pattern.compile(regex).matcher(html);
+        assertThat(matcher.find()).as("%s in %s", regex, html).isTrue();
+        return matcher.group(1);
+    }
+}

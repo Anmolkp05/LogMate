@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Not found')}"></head>
+<body>
+<main class="card">
+    <h1>That did not work</h1>
+    <p th:text="${message}">This entry does not exist any more.</p>
+    <a href="/dashboard">Back to my diary</a>
+</main>
+</body>
+</html>
