@@ -1,36 +1,63 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My diary - LogMate</title>
-    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
-    <link rel="stylesheet" href="/css/app.css">
-</head>
-<body>
-<main class="card">
+<head th:replace="~{fragments :: head('My diary')}"></head>
+<body class="app">
+<header th:replace="~{fragments :: top(null)}"></header>
+<main>
     <h1 th:text="|Hello, ${name}|">Hello</h1>
-    <p>You are logged in. Your tasks, achievements and diary will appear here.</p>
-    <section>
-        <h2>Claude</h2>
-        <th:block th:if="${connected}">
-            <p>Your Claude is connected.</p>
-            <form th:action="@{/dashboard/disconnect}" method="post">
-                <button type="submit">Disconnect Claude</button>
-            </form>
-            <p class="muted">Claude loses access within 15 minutes. Your entries stay here.</p>
-        </th:block>
-        <th:block th:unless="${connected}">
-            <p>Your Claude is not connected. In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
-            <p><code th:text="${mcpUrl}">https://example.com/mcp</code></p>
-            <p>In Claude Code, run these two commands:</p>
-            <p><code th:text="|claude mcp add --transport http logmate ${mcpUrl}|">claude mcp add</code><code>claude mcp login logmate</code></p>
-        </th:block>
+    <p class="headline" th:if="${headline}" th:text="${headline}">Student</p>
+
+    <details th:if="${hasDetails}">
+        <summary>My details</summary>
+        <p class="description" th:if="${profile.about}" th:text="${profile.about}">About me</p>
+        <dl>
+            <th:block th:if="${profile.location}"><dt>Location</dt><dd th:text="${profile.location}">Assam</dd></th:block>
+            <th:block th:if="${profile.email}"><dt>Email</dt><dd th:text="${profile.email}">a@b.c</dd></th:block>
+            <th:block th:if="${profile.availability}"><dt>Availability</dt><dd th:text="${profile.availability}">Open</dd></th:block>
+            <th:block th:each="h : ${profile.highlights}"><dt th:text="${h.label}">Problems solved</dt><dd th:text="${h.value}">150+</dd></th:block>
+            <th:block th:each="s : ${profile.skills}"><dt th:text="${s.category}">Backend</dt><dd th:text="${#strings.listJoin(s.items, ', ')}">Java</dd></th:block>
+            <th:block th:each="s : ${profile.education}">
+                <dt th:text="${s.institution}">University</dt>
+                <dd>
+                    <span th:each="line : ${ {s.degree, s.period, s.score, s.details} }" th:if="${line}" th:text="${line}">BTech</span>
+                </dd>
+            </th:block>
+        </dl>
+        <p class="links" th:unless="${profile.links.isEmpty()}">
+            <a th:each="l : ${profile.links}" th:href="${l.url}" th:text="${l.label}" rel="noopener noreferrer">GitHub</a>
+        </p>
+    </details>
+
+    <section class="claude" th:unless="${connected}">
+        <h2>Connect your Claude</h2>
+        <p>Your Claude is not connected. In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
+        <p><code th:text="${mcpUrl}">https://example.com/mcp</code></p>
+        <p>In Claude Code, run these two commands:</p>
+        <p><code th:text="|claude mcp add --transport http logmate ${mcpUrl}|">claude mcp add</code><code>claude mcp login logmate</code></p>
     </section>
-    <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
-    <form th:action="@{/logout}" method="post">
-        <button type="submit">Log out</button>
-    </form>
+
+    <section>
+        <div class="bar"><h2>Open tasks</h2><a href="/dashboard?type=TASK" aria-label="See all: Tasks">See all</a></div>
+        <p class="empty" th:if="${openTasks.isEmpty()}">No open tasks.</p>
+        <th:block th:each="e : ${openTasks}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
+    </section>
+
+    <section th:each="group : ${latest}" th:unless="${group.value.isEmpty()}">
+        <div class="bar">
+            <h2 th:text="${group.key.label}">Projects</h2>
+            <a th:href="@{/dashboard(type=${group.key.type})}" th:attr="aria-label=|See all: ${group.key.label}|">See all</a>
+        </div>
+        <th:block th:each="e : ${group.value}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
+    </section>
+
+    <section th:if="${connected}">
+        <h2>Claude</h2>
+        <p>Your Claude is connected.</p>
+        <form th:action="@{/dashboard/disconnect}" method="post">
+            <button class="small" type="submit">Disconnect Claude</button>
+        </form>
+        <p class="muted">Claude loses access within 15 minutes. Your entries stay here.</p>
+    </section>
 </main>
 </body>
 </html>
