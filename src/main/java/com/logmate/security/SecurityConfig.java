@@ -12,6 +12,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
@@ -49,7 +50,7 @@ class SecurityConfig {
      */
     @Bean
     @Order(1)
-    SecurityFilterChain mcpChain(HttpSecurity http, JwtDecoder claudeTokens,
+    SecurityFilterChain mcpChain(HttpSecurity http, JwtDecoder claudeTokens, RateLimitFilter claudeLimit,
                                  @Value("${logmate.url}") String url) throws Exception {
         // The 401 tells Claude where to read how to sign in. Without it Claude can't start.
         BearerTokenAuthenticationEntryPoint howToSignIn = new BearerTokenAuthenticationEntryPoint();
@@ -70,6 +71,7 @@ class SecurityConfig {
                                 .scope("diary")
                                 .tlsClientCertificateBoundAccessTokens(false))))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterAfter(claudeLimit, AuthorizationFilter.class)   // only real users are counted
                 .csrf(AbstractHttpConfigurer::disable)   // CSRF abuses cookies, and this chain reads none
                 .build();
     }
