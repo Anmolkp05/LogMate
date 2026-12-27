@@ -83,9 +83,30 @@ LogMate runs on a small free server, so everybody gets a fair share:
 | Requests from one person's Claude | 60 a minute | Status 429 until the next minute |
 | Sign-in and token requests from one IP address | 20 a minute | Status 429 until the next minute |
 | Entries per person | 5,000 | An error that asks to delete some old ones |
+| The free-form `extra` field of one entry | 10,000 characters | An error, and nothing is saved |
 | Entries in one answer | 20, or up to 50 with `size` | `hasMore` is true, so ask for the next `page` |
 
 The first two are settings in `application.properties`.
+
+## Put it online
+
+Everything runs on free plans, and the app and the database both sit in Singapore, close to India and to each other.
+
+1. **Neon** (database): create a project named `logmate` with Postgres 17 in AWS Singapore. Copy the direct connection details, with connection pooling switched off.
+2. **Google**: create a second OAuth client named `LogMate live`, so the laptop and the live app never share a secret.
+3. **Render** (runs the app): in its own workspace choose **New > Blueprint** and pick this repository. Render reads `render.yaml` and asks for the five values below.
+4. **Google again**: add `https://YOUR-ADDRESS.onrender.com/login/oauth2/code/google` to the live client's redirect URIs.
+5. **Pinger**: call `/actuator/health/liveness` every 10 minutes. A sleeping free server needs minutes to start, and Claude waits only 10 seconds. This check doesn't touch the database, so Neon can still sleep.
+
+| Setting | Example |
+| --- | --- |
+| `DB_URL` | `jdbc:postgresql://ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require` (starts with `jdbc:`, no username or password inside) |
+| `DB_USERNAME`, `DB_PASSWORD` | From Neon |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the `LogMate live` client |
+
+Render makes `OAUTH_SIGNING_KEY` itself and sets `TZ` to Indian time, so "today" is the Indian date for everybody.
+
+After that, every merge to `main` goes live by itself once the tests pass.
 
 ## Run the tests
 
