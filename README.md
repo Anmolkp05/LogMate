@@ -2,7 +2,7 @@
 
 A private diary for everyone. Each person updates their own tasks, achievements, projects, learnings and diary notes by talking to their own Claude, and only they can see them.
 
-**Status:** early development, not deployed yet. People can log in with Google and connect their own Claude, which then works only on their entries.
+**Status:** early development, not deployed yet. People can log in with Google and connect their own Claude, which then works only on their entries. The dashboard shows everything they saved.
 
 ## Plan for version 1
 
@@ -12,7 +12,7 @@ A private diary for everyone. Each person updates their own tasks, achievements,
 4. Accounts with Google login (done)
 5. Connect each user's Claude through OAuth (done)
 6. Pagination, request limits and the diary entry type (done)
-7. Personal dashboard
+7. Personal dashboard (done)
 8. Go live
 
 ## Run it on your laptop
@@ -62,6 +62,14 @@ In production two more settings matter. Render fills in both by itself (see `ren
 | --- | --- |
 | `OAUTH_SIGNING_KEY` | Secret that signs the access tokens, at least 32 random characters. On a laptop it can stay empty |
 | `APP_URL` | The public address of LogMate. Only needed for your own domain |
+
+## The dashboard
+
+After the login you land on `/dashboard`, and only you can see it. It is for reading: you add and change entries by talking to Claude.
+
+- **Overview** shows your open tasks and the newest three of everything else.
+- **One tab per type** shows the full list, 20 entries at a time. Tasks can be filtered by status.
+- **Mark done** finishes a task with one click.
 
 ## Limits
 
