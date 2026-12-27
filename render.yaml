@@ -30,3 +30,7 @@ services:
       # Signs Claude's tokens. Render makes a random value once and keeps it.
       - key: OAUTH_SIGNING_KEY
         generateValue: true
+      # Render's clock runs on UTC, which is 5:30 hours behind India. Without this, an entry
+      # added before 5:30 in the morning would get yesterday's date.
+      - key: TZ
+        value: Asia/Kolkata
