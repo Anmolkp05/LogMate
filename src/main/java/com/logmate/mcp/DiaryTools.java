@@ -2,6 +2,8 @@ package com.logmate.mcp;
 
 import com.logmate.common.BadRequestException;
 import com.logmate.entry.Entry;
+import com.logmate.entry.EntryDtos.EntryPage;
+import com.logmate.entry.EntryDtos.EntryQuery;
 import com.logmate.entry.EntryDtos.EntryRequest;
 import com.logmate.entry.EntryDtos.EntryResponse;
 import com.logmate.entry.EntryService;
@@ -93,19 +95,20 @@ public class DiaryTools {
 
     @McpTool(name = "list_entries",
             description = """
-                    List the user's entries, newest first. Optionally filter by type, and for tasks by status. \
+                    List the user's entries, newest first, one page at a time. Optionally filter by type, and \
+                    for tasks by status. If hasMore is true and you still need more entries, call again with the \
+                    next page number. \
                     Use this to answer questions like "what are my pending tasks?" or "what did I learn this week?", \
                     and to find an entry's id before updating it.""",
             annotations = @McpAnnotations(title = "List entries", readOnlyHint = true,
                     destructiveHint = false, idempotentHint = true, openWorldHint = false))
-    public List<EntryResponse> listEntries(
+    public EntryPage listEntries(
             @McpToolParam(description = "Only this type: PROJECT, ACHIEVEMENT, LEARNING or TASK", required = false) EntryType type,
-            @McpToolParam(description = "Only tasks with this status: TODO, IN_PROGRESS or DONE", required = false) TaskStatus status) {
+            @McpToolParam(description = "Only tasks with this status: TODO, IN_PROGRESS or DONE", required = false) TaskStatus status,
+            @McpToolParam(description = "Page number, starting at 0. Defaults to 0", required = false) Integer page,
+            @McpToolParam(description = "Entries per page, 1 to 50. Defaults to 20", required = false) Integer size) {
 
-        return service.list(currentUser.id(), type).stream()
-                .filter(e -> status == null || e.getStatus() == status)
-                .map(EntryResponse::from)
-                .toList();
+        return EntryPage.from(service.list(currentUser.id(), new EntryQuery(type, status, page, size)));
     }
 
     @McpTool(name = "get_entry",

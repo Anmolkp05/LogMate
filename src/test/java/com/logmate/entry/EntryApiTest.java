@@ -172,6 +172,69 @@ class EntryApiTest extends IntegrationTest {
     }
 
     @Nested
+    class Pages {
+
+        /** Titles "1" to "count", all on the same date, because that is where a bad order would show. */
+        private void insertTasks(int count) {
+            jdbc.update("""
+                    INSERT INTO entries (user_id, type, title, status, entry_date)
+                    SELECT ?, 'TASK', n::text, 'TODO', '2026-01-01' FROM generate_series(1, ?) n""", ownerId, count);
+        }
+
+        @Test
+        void givesTwentyByDefault() throws Exception {
+            insertTasks(21);
+            getPath(BASE).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.entries", hasSize(20)))
+                    .andExpect(jsonPath("$.page").value(0))
+                    .andExpect(jsonPath("$.size").value(20))
+                    .andExpect(jsonPath("$.hasMore").value(true));
+        }
+
+        @Test
+        void everyEntryIsOnExactlyOnePage() throws Exception {
+            insertTasks(5);
+            getPath(BASE + "?size=2").andExpect(jsonPath("$.entries[*].title", contains("5", "4")))
+                    .andExpect(jsonPath("$.hasMore").value(true));
+            getPath(BASE + "?size=2&page=1").andExpect(jsonPath("$.entries[*].title", contains("3", "2")))
+                    .andExpect(jsonPath("$.hasMore").value(true));
+            getPath(BASE + "?size=2&page=2").andExpect(jsonPath("$.entries[*].title", contains("1")))
+                    .andExpect(jsonPath("$.hasMore").value(false));
+        }
+
+        @Test
+        void aFullLastPageHasNoMore() throws Exception {
+            insertTasks(4);
+            getPath(BASE + "?size=2&page=1").andExpect(jsonPath("$.entries", hasSize(2)))
+                    .andExpect(jsonPath("$.hasMore").value(false));
+        }
+
+        @Test
+        void aPageAfterTheEndIsEmpty() throws Exception {
+            insertTasks(1);
+            getPath(BASE + "?page=7").andExpect(status().isOk())
+                    .andExpect(jsonPath("$.entries", empty()))
+                    .andExpect(jsonPath("$.hasMore").value(false));
+        }
+
+        @Test
+        void filtersBeforeCuttingIntoPages() throws Exception {
+            // The done task is the oldest. If Java filtered after reading a page, page 0 would be empty.
+            createdId("{\"type\":\"TASK\",\"title\":\"done one\",\"status\":\"DONE\",\"entryDate\":\"2025-01-01\"}");
+            insertTasks(3);
+            getPath(BASE + "?status=DONE&size=2").andExpect(jsonPath("$.entries[*].title", contains("done one")))
+                    .andExpect(jsonPath("$.hasMore").value(false));
+        }
+
+        @ParameterizedTest(name = "rejects {0}")
+        @ValueSource(strings = {"page=-1", "page=5001", "page=99999999999", "page=x", "size=0", "size=51", "status=NOPE"})
+        void rejectsBadPages(String query) throws Exception {
+            getPath(BASE + "?" + query).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString(query.split("=")[0])));
+        }
+    }
+
+    @Nested
     class ReadUpdateDelete {
 
         @Test
@@ -181,15 +244,15 @@ class EntryApiTest extends IntegrationTest {
             createdId("{\"type\":\"TASK\",\"title\":\"task\",\"entryDate\":\"2026-01-01\"}");
 
             getPath(BASE).andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].title", contains("new", "task", "old")));
-            getPath(BASE + "?type=PROJECT").andExpect(jsonPath("$[*].title", contains("new", "old")));
+                    .andExpect(jsonPath("$.entries[*].title", contains("new", "task", "old")));
+            getPath(BASE + "?type=PROJECT").andExpect(jsonPath("$.entries[*].title", contains("new", "old")));
         }
 
         @Test
         void sameDateIsOrderedByNewestId() throws Exception {
             createdId("{\"type\":\"LEARNING\",\"title\":\"first\",\"entryDate\":\"2026-01-01\"}");
             createdId("{\"type\":\"LEARNING\",\"title\":\"second\",\"entryDate\":\"2026-01-01\"}");
-            getPath(BASE).andExpect(jsonPath("$[*].title", contains("second", "first")));
+            getPath(BASE).andExpect(jsonPath("$.entries[*].title", contains("second", "first")));
         }
 
         @Test

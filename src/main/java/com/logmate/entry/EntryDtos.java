@@ -1,9 +1,12 @@
 package com.logmate.entry;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.data.domain.Slice;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,6 +37,36 @@ public final class EntryDtos {
             TaskStatus status,
             LocalDate entryDate,
             @Size(max = 50) Map<String, Object> extra) {}
+
+    /**
+     * Which entries to list, and which page of them. Everything is optional:
+     * no type or status means "all", and no page or size means the first 20.
+     */
+    public record EntryQuery(
+            EntryType type,
+            TaskStatus status,
+            @Min(0) @Max(MAX_PAGE) Integer page,
+            @Min(1) @Max(MAX_SIZE) Integer size) {
+
+        static final int DEFAULT_SIZE = 20;
+        static final int MAX_SIZE = 50;
+        /** Even with one entry per page, nobody has more pages than entries. */
+        static final int MAX_PAGE = EntryService.MAX_ENTRIES;
+
+        public EntryQuery {
+            page = page == null ? 0 : page;
+            size = size == null ? DEFAULT_SIZE : size;
+        }
+    }
+
+    /** One page of a list. hasMore tells the caller (often Claude) to ask for page + 1. */
+    public record EntryPage(List<EntryResponse> entries, int page, int size, boolean hasMore) {
+
+        public static EntryPage from(Slice<Entry> slice) {
+            return new EntryPage(slice.stream().map(EntryResponse::from).toList(),
+                    slice.getNumber(), slice.getSize(), slice.hasNext());
+        }
+    }
 
     public record EntryResponse(
             Long id,

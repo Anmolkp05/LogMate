@@ -44,6 +44,10 @@ Cookie: SESSION={{session}}
 GET http://localhost:8080/api/me/entries?type=TASK
 Cookie: SESSION={{session}}
 
+### 5b. Unfinished tasks, 10 at a time. While "hasMore" is true, ask again with page=1, page=2...
+GET http://localhost:8080/api/me/entries?type=TASK&status=TODO&page=0&size=10
+Cookie: SESSION={{session}}
+
 ### 6. Mark task 3 as done (use the real id from request 3)
 PUT http://localhost:8080/api/me/entries/3
 Cookie: SESSION={{session}}; XSRF-TOKEN={{csrf}}

@@ -2,6 +2,7 @@ package com.logmate.mcp;
 
 import com.logmate.common.BadRequestException;
 import com.logmate.common.NotFoundException;
+import com.logmate.entry.EntryDtos.EntryPage;
 import com.logmate.entry.EntryDtos.EntryResponse;
 import com.logmate.entry.EntryType;
 import com.logmate.entry.TaskStatus;
@@ -86,10 +87,32 @@ class DiaryToolsTest extends IntegrationTest {
         tools.addEntry(EntryType.TASK, "T2", null, null, null, null, null, null, null);
         tools.completeTask(t1.id());
 
-        assertThat(tools.listEntries(null, null)).hasSize(3);
-        assertThat(tools.listEntries(EntryType.PROJECT, null)).extracting(EntryResponse::title).containsExactly("P1");
-        assertThat(tools.listEntries(EntryType.TASK, TaskStatus.TODO)).extracting(EntryResponse::title).containsExactly("T2");
-        assertThat(tools.listEntries(EntryType.TASK, TaskStatus.DONE)).extracting(EntryResponse::title).containsExactly("T1");
+        assertThat(tools.listEntries(null, null, null, null).entries()).hasSize(3);
+        assertThat(tools.listEntries(EntryType.PROJECT, null, null, null).entries()).extracting(EntryResponse::title).containsExactly("P1");
+        assertThat(tools.listEntries(EntryType.TASK, TaskStatus.TODO, null, null).entries()).extracting(EntryResponse::title).containsExactly("T2");
+        assertThat(tools.listEntries(EntryType.TASK, TaskStatus.DONE, null, null).entries()).extracting(EntryResponse::title).containsExactly("T1");
+    }
+
+    @Test
+    void listEntriesGivesOnePageAndSaysIfThereIsMore() {
+        addProject("P1");
+        addProject("P2");
+        addProject("P3");
+
+        EntryPage first = tools.listEntries(null, null, null, 2);
+        assertThat(first.entries()).extracting(EntryResponse::title).containsExactly("P3", "P2");
+        assertThat(first.hasMore()).isTrue();
+
+        EntryPage second = tools.listEntries(null, null, 1, 2);
+        assertThat(second.entries()).extracting(EntryResponse::title).containsExactly("P1");
+        assertThat(second.hasMore()).isFalse();
+    }
+
+    @Test
+    void listEntriesRejectsAPageThatIsTooBig() {
+        assertThatThrownBy(() -> tools.listEntries(null, null, null, 51))
+                .isInstanceOf(ConstraintViolationException.class)
+                .hasMessageContaining("size");
     }
 
     @Test
@@ -152,7 +175,7 @@ class DiaryToolsTest extends IntegrationTest {
                 .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> tools.completeTask(raviEntry)).isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> tools.deleteEntry(raviEntry)).isInstanceOf(NotFoundException.class);
-        assertThat(tools.listEntries(null, null)).isEmpty();
+        assertThat(tools.listEntries(null, null, null, null).entries()).isEmpty();
         assertThat(jdbc.queryForObject("SELECT title FROM entries WHERE id = ?", String.class, raviEntry)).isEqualTo("ravi only");
     }
 }
