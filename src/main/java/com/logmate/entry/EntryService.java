@@ -27,6 +27,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public class EntryService {
 
+    /** Per person. The free database holds 1 GB for everybody together. */
     static final int MAX_ENTRIES = 5000;
 
     private final EntryRepository entries;
@@ -40,6 +41,12 @@ public class EntryService {
     @Transactional
     public Entry create(Long userId, @Valid EntryRequest req) {
         User user = userService.getById(userId);
+        // Two requests at the same moment could both pass this check and end at 5001. That is harmless,
+        // so it is not worth a lock.
+        if (entries.countByUserId(userId) >= MAX_ENTRIES) {
+            throw new BadRequestException("You already have " + MAX_ENTRIES
+                    + " entries, which is the limit. Delete some old ones first");
+        }
         Entry entry = new Entry(user, req.type());
         apply(entry, req);
         return entries.save(entry);

@@ -139,6 +139,25 @@ class EntryApiTest extends IntegrationTest {
         }
 
         @Test
+        void atMost5000EntriesPerPerson() throws Exception {
+            String fill = """
+                    INSERT INTO entries (user_id, type, title)
+                    SELECT ?, 'LEARNING', n::text FROM generate_series(1, ?) n""";
+            jdbc.update(fill, createUser("Riya"), 5000);   // someone else's entries don't count
+            jdbc.update(fill, ownerId, 4999);
+            String json = "{\"type\":\"LEARNING\",\"title\":\"x\"}";
+
+            long last = createdId(json);
+            post(json).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString("5000")));
+
+            // A full diary can still be changed, and deleting makes room again.
+            put(last, json).andExpect(status().isOk());
+            mvc.perform(delete(BASE + "/" + last).with(owner())).andExpect(status().isNoContent());
+            post(json).andExpect(status().isCreated());
+        }
+
+        @Test
         void unknownTypeIsA400NotA500() throws Exception {
             post("{\"type\":\"HOBBY\",\"title\":\"x\"}").andExpect(status().isBadRequest());
         }

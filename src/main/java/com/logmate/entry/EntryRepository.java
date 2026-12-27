@@ -38,6 +38,8 @@ public interface EntryRepository extends Repository<Entry, Long> {
             ORDER BY e.entryDate DESC, e.id DESC""")
     Slice<Entry> findByUserId(Long userId, EntryType type, TaskStatus status, Pageable page);
 
+    long countByUserId(Long userId);
+
     // Look up by id AND owner, so one user can never touch another user's entry
     Optional<Entry> findByIdAndUserId(Long id, Long userId);
 }
