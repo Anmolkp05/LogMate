@@ -1,6 +1,6 @@
 # LogMate
 
-A private diary for everyone. Each person updates their own tasks, achievements and learnings by talking to their own Claude, and only they can see them.
+A private diary for everyone. Each person updates their own tasks, achievements, projects, learnings and diary notes by talking to their own Claude, and only they can see them.
 
 **Status:** early development, not deployed yet. People can log in with Google and connect their own Claude, which then works only on their entries.
 
@@ -11,7 +11,7 @@ A private diary for everyone. Each person updates their own tasks, achievements 
 3. Isolation: no user can read or change another user's entries (done)
 4. Accounts with Google login (done)
 5. Connect each user's Claude through OAuth (done)
-6. Pagination, request limits and the diary entry type
+6. Pagination, request limits and the diary entry type (done)
 7. Personal dashboard
 8. Go live
 
@@ -62,6 +62,19 @@ In production two more settings matter. Render fills in both by itself (see `ren
 | --- | --- |
 | `OAUTH_SIGNING_KEY` | Secret that signs the access tokens, at least 32 random characters. On a laptop it can stay empty |
 | `APP_URL` | The public address of LogMate. Only needed for your own domain |
+
+## Limits
+
+LogMate runs on a small free server, so everybody gets a fair share:
+
+| What | Limit | What happens after it |
+| --- | --- | --- |
+| Requests from one person's Claude | 60 a minute | Status 429 until the next minute |
+| Sign-in and token requests from one IP address | 20 a minute | Status 429 until the next minute |
+| Entries per person | 5,000 | An error that asks to delete some old ones |
+| Entries in one answer | 20, or up to 50 with `size` | `hasMore` is true, so ask for the next `page` |
+
+The first two are settings in `application.properties`.
 
 ## Run the tests
 
