@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** One item in a user's log: a project, achievement, learning note or task. */
+/** One item in a user's log: a project, achievement, learning note, task or diary note. */
 @Entity
 @Table(name = "entries")
 public class Entry {
