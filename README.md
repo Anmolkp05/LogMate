@@ -67,9 +67,10 @@ In production two more settings matter. Render fills in both by itself (see `ren
 
 After the login you land on `/dashboard`, and only you can see it. It is for reading: you add and change entries by talking to Claude.
 
-- **Overview** shows your open tasks and the newest three of everything else.
+- **Overview** shows your open tasks, the newest three of everything else, and a calendar of the last 26 weeks. A brighter square means more entries on that day.
 - **One tab per type** shows the full list, 20 entries at a time. Tasks can be filtered by status.
-- **Mark done** finishes a task with one click.
+- **Mark done** (the circle next to a task) finishes it with one click. **Undo** brings it back, and so does a click on the tick of a finished task.
+- The colours follow the light or dark mode of your computer.
 
 ## Limits
 
