@@ -8,7 +8,7 @@
     <div class="sheet">
         <p class="error" role="alert" th:if="${error}" th:text="|Please check this and try again. ${error}|">Something is wrong</p>
 
-        <form class="edit-form card-box" th:action="${id == null ? '/dashboard/entries' : '/dashboard/entries/' + id}" method="post">
+        <form class="edit-form" th:action="${id == null ? '/dashboard/entries' : '/dashboard/entries/' + id}" method="post">
             <input type="hidden" name="type" th:value="${form.type}">
             <label>Title <input name="title" required maxlength="200" th:value="${form.title}"></label>
             <label th:if="${form.type?.name() == 'TASK'}">Status
@@ -26,7 +26,7 @@
         </form>
 
         <!-- Two clicks on purpose: a deleted entry can't be brought back. -->
-        <details class="card-box" th:if="${id}">
+        <details class="panel" th:if="${id}">
             <summary>Delete this entry</summary>
             <p>It is gone for good. There is no undo.</p>
             <form th:action="@{/dashboard/entries/{id}/delete(id=${id})}" method="post"><button class="danger" type="submit">Delete for good</button></form>

@@ -52,26 +52,28 @@
 </div>
 
 <!-- Add an entry by hand. On a tab the type is known, on the overview (t = null) the person picks it. -->
-<form class="add card-box" th:fragment="add(t)" th:action="@{/dashboard/entries}" method="post">
-    <label class="ask" for="title" th:text="${t == null ? 'What did you do today?' : 'Add to ' + #strings.toLowerCase(t.label)}">What did you do today?</label>
-    <div class="line">
-        <input id="title" name="title" required maxlength="200" autocomplete="off" th:placeholder="${t == null ? 'Solved my first hard graph problem' : t.sample}">
-        <button class="sun" type="submit">Add</button>
-    </div>
-    <input type="hidden" name="type" th:if="${t}" th:value="${t.type}">
-    <input type="hidden" name="back" th:if="${t}" th:value="${t.type}">
-    <fieldset th:unless="${t}">
-        <legend>Save it as</legend>
-        <label th:each="each, row : ${tabs}" th:class="${each.icon}">
-            <input type="radio" name="type" th:value="${each.type}" th:checked="${row.first}">
-            <span><svg th:replace="~{fragments :: icon(${each.icon})}"></svg><span th:text="${each.one}">Task</span></span>
-        </label>
-    </fieldset>
-    <details>
-        <summary>Add details, tags, a link or another date</summary>
-        <div th:replace="~{fragments :: fields(null)}"></div>
-    </details>
-</form>
+<details class="panel adder" th:fragment="add(t)">
+    <summary><svg th:replace="~{fragments :: icon('plus')}"></svg><span th:text="${t == null ? 'What did you do today?' : 'Add to ' + #strings.toLowerCase(t.label)}">What did you do today?</span></summary>
+    <form class="add" th:action="@{/dashboard/entries}" method="post">
+        <div class="line">
+            <input name="title" aria-label="Title" required maxlength="200" autocomplete="off" th:placeholder="${t == null ? 'Solved my first hard graph problem' : t.sample}">
+            <button class="sun" type="submit">Add</button>
+        </div>
+        <input type="hidden" name="type" th:if="${t}" th:value="${t.type}">
+        <input type="hidden" name="back" th:if="${t}" th:value="${t.type}">
+        <fieldset th:unless="${t}">
+            <legend>Save it as</legend>
+            <label th:each="each, row : ${tabs}" th:class="${each.icon}">
+                <input type="radio" name="type" th:value="${each.type}" th:checked="${row.first}">
+                <span><svg th:replace="~{fragments :: icon(${each.icon})}"></svg><span th:text="${each.one}">Task</span></span>
+            </label>
+        </fieldset>
+        <details>
+            <summary>Add details, tags, a link or another date</summary>
+            <div th:replace="~{fragments :: fields(null)}"></div>
+        </details>
+    </form>
+</details>
 
 <!-- Shown once, right after a task was marked done. -->
 <div class="toast" role="status" th:fragment="undo">
@@ -116,7 +118,7 @@
 </article>
 
 <!-- One block of the overview: a tab and its newest entries. -->
-<section class="card-box" th:fragment="latest(t, title, list)" th:classappend="${t.icon}">
+<section th:fragment="latest(t, title, list)" th:classappend="${t.icon}">
     <div class="bar">
         <h2><span class="chip"><svg th:replace="~{fragments :: icon(${t.icon})}"></svg></span><span th:text="${title}">Projects</span></h2>
         <a th:href="@{/dashboard(type=${t.type})}" th:attr="aria-label=|See all: ${t.label}|">See all</a>

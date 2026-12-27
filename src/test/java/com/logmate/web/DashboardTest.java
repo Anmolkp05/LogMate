@@ -34,7 +34,7 @@ class DashboardTest extends IntegrationTest {
 
     @Test
     void anEmptyDiaryOpens() throws Exception {
-        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "Nothing here yet", "open tasks", "What did you do today?", "not connected")
+        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "Nothing here yet", "tasks are open", "What did you do today?", "not connected")
                 .doesNotContain("My details", "Undo");
     }
 

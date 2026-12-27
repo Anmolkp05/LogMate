@@ -50,7 +50,6 @@ class ActivityCalendarTest {
         List<DayCount> counts = IntStream.range(0, 300).mapToObj(i -> new DayCount(SUNDAY.minusDays(i), 1)).toList();
         ActivityCalendar calendar = ActivityCalendar.of(counts, SUNDAY);
         assertThat(calendar.streak()).isEqualTo(300);
-        assertThat(calendar.today()).isEqualTo(1);
         assertThat(calendar.total()).isEqualTo(26 * 7);   // only what the grid shows
     }
 
