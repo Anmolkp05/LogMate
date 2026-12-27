@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
@@ -158,6 +159,30 @@ class IsolationTest extends IntegrationTest {
         assertThat(ATTACKS.keySet())
                 .as("Every MCP tool needs an attack in ATTACKS")
                 .containsExactlyInAnyOrderElementsOf(realTools);
+    }
+
+    // ---------- Door 3: the dashboard ----------
+
+    @ParameterizedTest(name = "{0} shows only my entries")
+    @ValueSource(strings = {"/dashboard", "/dashboard?type=TASK", "/dashboard?type=TASK&status=TODO", "/dashboard?type=TASK&page=1"})
+    void dashboardShowsOnlyMyEntries(String path) throws Exception {
+        String page = call(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(page).doesNotContain("Arjun", "arjun");
+        assertThat(page.contains("Riya&#39;s task")).isEqualTo(!path.endsWith("page=1"));
+    }
+
+    @Test
+    void dashboardCannotCompleteAnotherUsersTask() throws Exception {
+        String before = everythingOf(arjun);
+
+        String others = call(post("/dashboard/tasks/" + arjunsEntry + "/done")).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String missing = call(post("/dashboard/tasks/999999/done")).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(others).isEqualTo(missing);
+        assertThat(everythingOf(arjun)).isEqualTo(before);
     }
 
     // ---------- helpers ----------
