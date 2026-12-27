@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDate;
+import java.util.List;
+
 /**
  * The business logic. Controllers (and later the MCP server) call these methods,
  * so the rules live in ONE place.
@@ -62,6 +65,16 @@ public class EntryService {
     public Entry get(Long userId, Long id) {
         return entries.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new NotFoundException("Entry " + id + " not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TypeCount> countByType(Long userId) {
+        return entries.countByTypeForUserId(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DayCount> countByDay(Long userId, LocalDate from, LocalDate to) {
+        return entries.countByDayForUserId(userId, from, to);
     }
 
     @Transactional
