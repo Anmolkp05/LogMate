@@ -1,2 +1,3 @@
 Fonts in this folder are self-hosted (no third-party requests from visitors' browsers):
 - DM Sans           - SIL Open Font License 1.1 - https://fonts.google.com/specimen/DM+Sans
+- Literata          - SIL Open Font License 1.1 - https://fonts.google.com/specimen/Literata
