@@ -21,14 +21,17 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -102,6 +105,23 @@ public class DashboardController {
         model.addAttribute("hasMore", slice.hasNext());
         model.addAttribute("entries", slice.stream().map(EntryCard::from).toList());
         return "entries";
+    }
+
+    /**
+     * The "Mark done" button. type, status and page only say where the button was, to go back there.
+     * They are enums and a number, not an address, so nobody can use them to send people to another site.
+     */
+    @PostMapping("/dashboard/tasks/{id}/done")
+    public String markDone(@PathVariable Long id,
+                           @RequestParam(required = false) EntryType type,
+                           @RequestParam(required = false) TaskStatus status,
+                           @RequestParam(required = false) Integer page) {
+        entries.setTaskStatus(currentUser.id(), id, TaskStatus.DONE);
+        return "redirect:" + UriComponentsBuilder.fromPath("/dashboard")
+                .queryParamIfPresent("type", Optional.ofNullable(type))
+                .queryParamIfPresent("status", Optional.ofNullable(status))
+                .queryParamIfPresent("page", Optional.ofNullable(page))
+                .toUriString();
     }
 
     @PostMapping("/dashboard/disconnect")

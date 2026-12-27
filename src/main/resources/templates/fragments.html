@@ -42,6 +42,13 @@
         </p>
         <p class="tags" th:unless="${e.tags.isEmpty()}"><span th:each="t : ${e.tags}" th:text="${t}">java</span></p>
     </div>
+    <form th:if="${e.canBeDone()}" th:action="@{/dashboard/tasks/{id}/done(id=${e.id})}" method="post">
+        <!-- Only a tab has these. They bring the person back to the same tab and page. -->
+        <input type="hidden" name="type" th:if="${tab}" th:value="${tab.type}">
+        <input type="hidden" name="status" th:if="${status}" th:value="${status}">
+        <input type="hidden" name="page" th:if="${page}" th:value="${page}">
+        <button class="small" type="submit" th:attr="aria-label=|Mark done: ${e.title}|">Mark done</button>
+    </form>
 </article>
 </body>
 </html>
