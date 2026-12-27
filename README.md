@@ -1,6 +1,6 @@
 # LogMate
 
-A private diary for everyone. Each person updates their own tasks, achievements, projects, learnings and diary notes by talking to their own Claude, and only they can see them.
+A private diary for everyone. Each person updates their own tasks, achievements, projects, learnings and diary notes by talking to their own Claude, or by hand, and only they can see them.
 
 **Status:** early development, not deployed yet. People can log in with Google and connect their own Claude, which then works only on their entries. The dashboard shows everything they saved.
 
@@ -65,9 +65,11 @@ In production two more settings matter. Render fills in both by itself (see `ren
 
 ## The dashboard
 
-After the login you land on `/dashboard`, and only you can see it. It is for reading: you add and change entries by talking to Claude.
+After the login you land on `/dashboard`, and only you can see it. You can do everything here by hand, so LogMate also works without Claude.
 
-- **Overview** shows your open tasks, the newest three of everything else, and a calendar of the last 26 weeks. A brighter square means more entries on that day.
+- **Add** has one required field, the title. Details, tags, a link and another date are optional.
+- **Edit** changes an entry or deletes it for good.
+- **Overview** shows your open tasks, your streak (days in a row with an entry), the newest three of everything else, and a calendar of the last 26 weeks. A brighter square means more entries on that day.
 - **One tab per type** shows the full list, 20 entries at a time. Tasks can be filtered by status.
 - **Mark done** (the circle next to a task) finishes it with one click. **Undo** brings it back, and so does a click on the tick of a finished task.
 - The colours follow the light or dark mode of your computer.
