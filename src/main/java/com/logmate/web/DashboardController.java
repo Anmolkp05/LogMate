@@ -1,6 +1,7 @@
 package com.logmate.web;
 
 import com.logmate.common.BadRequestException;
+import com.logmate.common.GlobalExceptionHandler;
 import com.logmate.common.NotFoundException;
 import com.logmate.entry.Entry;
 import com.logmate.entry.EntryDtos.EntryQuery;
@@ -13,12 +14,14 @@ import com.logmate.security.CurrentUser;
 import com.logmate.user.Profile;
 import com.logmate.user.ProfileService;
 import com.logmate.user.ProfileView;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -93,8 +96,7 @@ public class DashboardController {
         model.addAttribute("latest", latest);
 
         LocalDate today = LocalDate.now();
-        model.addAttribute("activity", ActivityCalendar.of(entries.countByDay(me,
-                ActivityCalendar.firstDay(today), ActivityCalendar.lastDay(today)), today));
+        model.addAttribute("activity", ActivityCalendar.of(entries.countByDay(me), today));
         addCounts(me, model);
 
         model.addAttribute("connected", connections.isConnected(me));
@@ -161,6 +163,64 @@ public class DashboardController {
                 .toUriString();
     }
 
+    /** The "Add" button. back is the tab with the form, or missing on the overview. */
+    @PostMapping("/dashboard/entries")
+    public String add(@ModelAttribute("form") EntryForm form, @RequestParam(required = false) EntryType back,
+                      Model model, HttpServletResponse response, RedirectAttributes next) {
+        try {
+            Entry entry = entries.create(currentUser.id(), form.toRequest(null));
+            next.addFlashAttribute("notice", "Added: " + entry.getTitle());
+            return backTo(back, null, null);
+        } catch (ConstraintViolationException | BadRequestException ex) {
+            return showAgain(ex, null, form, model, response);
+        }
+    }
+
+    @GetMapping("/dashboard/entries/{id}/edit")
+    public String edit(@PathVariable Long id, Model model) {
+        Entry entry = entries.get(currentUser.id(), id);
+        model.addAttribute("id", id);
+        model.addAttribute("form", EntryForm.from(entry));
+        model.addAttribute("formTab", Tab.of(entry.getType()));
+        addCounts(currentUser.id(), model);
+        return "entry-form";
+    }
+
+    @PostMapping("/dashboard/entries/{id}")
+    public String save(@PathVariable Long id, @ModelAttribute("form") EntryForm form,
+                       Model model, HttpServletResponse response, RedirectAttributes next) {
+        Long me = currentUser.id();
+        // The form does not show "extra" (more links, bullet points), so keep what is stored.
+        Map<String, Object> extra = entries.get(me, id).getExtra();
+        try {
+            Entry entry = entries.update(me, id, form.toRequest(extra));
+            next.addFlashAttribute("notice", "Saved: " + entry.getTitle());
+            return backTo(entry.getType(), null, null);
+        } catch (ConstraintViolationException | BadRequestException ex) {
+            return showAgain(ex, id, form, model, response);
+        }
+    }
+
+    @PostMapping("/dashboard/entries/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes next) {
+        Entry entry = entries.get(currentUser.id(), id);
+        entries.delete(currentUser.id(), id);
+        next.addFlashAttribute("notice", "Deleted: " + entry.getTitle());
+        return backTo(entry.getType(), null, null);
+    }
+
+    /** The form once more, with what the person typed and what is wrong with it. */
+    private String showAgain(RuntimeException problem, Long id, EntryForm form, Model model,
+                             HttpServletResponse response) {
+        model.addAttribute("formTab", form.type() == null ? null : Tab.of(form.type()));
+        model.addAttribute("id", id);
+        model.addAttribute("error", problem instanceof ConstraintViolationException invalid
+                ? GlobalExceptionHandler.describe(invalid) : problem.getMessage());
+        addCounts(currentUser.id(), model);
+        response.setStatus(HttpStatus.BAD_REQUEST.value());
+        return "entry-form";
+    }
+
     @PostMapping("/dashboard/disconnect")
     public String disconnectClaude() {
         connections.disconnect(currentUser.id());
@@ -175,7 +235,7 @@ public class DashboardController {
 
     /** Without this, GlobalExceptionHandler would answer a person with JSON. */
     @ExceptionHandler({BadRequestException.class, ConstraintViolationException.class,
-            MethodArgumentTypeMismatchException.class})
+            MethodArgumentTypeMismatchException.class, MethodArgumentNotValidException.class})
     ModelAndView badRequest() {
         return problem(HttpStatus.BAD_REQUEST, "This address or button does not work.");
     }

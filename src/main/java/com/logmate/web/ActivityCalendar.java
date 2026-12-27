@@ -10,14 +10,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
  * The grid of small squares at the top of the overview: one column per week, one square per day.
  * It ends with the whole current week, so tasks planned for tomorrow already show.
+ *
+ * streak = how many days in a row have an entry. A day without one yet does not break it until it is over.
  */
-record ActivityCalendar(List<Week> weeks, long total) {
+record ActivityCalendar(List<Week> weeks, long total, long today, int streak) {
 
     static final int WEEKS = 26;
 
@@ -44,7 +47,18 @@ record ActivityCalendar(List<Week> weeks, long total) {
                     .map(date -> day(date, perDay.getOrDefault(date, 0L))).toList();
             weeks.add(new Week(monthStartingIn(days), days));
         }
-        return new ActivityCalendar(weeks, perDay.values().stream().mapToLong(Long::longValue).sum());
+        long total = weeks.stream().flatMap(week -> week.days().stream()).mapToLong(Day::count).sum();
+        return new ActivityCalendar(weeks, total, perDay.getOrDefault(today, 0L), streak(perDay.keySet(), today));
+    }
+
+    private static int streak(Set<LocalDate> days, LocalDate today) {
+        LocalDate day = days.contains(today) ? today : today.minusDays(1);
+        int streak = 0;
+        while (days.contains(day)) {
+            streak++;
+            day = day.minusDays(1);
+        }
+        return streak;
     }
 
     private static Day day(LocalDate date, long count) {

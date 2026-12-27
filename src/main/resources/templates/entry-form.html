@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${id == null ? 'Add' : 'Edit'})}"></head>
+<body class="app">
+<header th:replace="~{fragments :: side(${formTab})}"></header>
+<main>
+    <div class="hero"><h1 th:text="${id == null ? 'Add an entry' : 'Edit'}">Edit</h1></div>
+    <div class="sheet">
+        <p class="error" role="alert" th:if="${error}" th:text="|Please check this and try again. ${error}|">Something is wrong</p>
+
+        <form class="edit-form card-box" th:action="${id == null ? '/dashboard/entries' : '/dashboard/entries/' + id}" method="post">
+            <input type="hidden" name="type" th:value="${form.type}">
+            <label>Title <input name="title" required maxlength="200" th:value="${form.title}"></label>
+            <label th:if="${form.type?.name() == 'TASK'}">Status
+                <select name="status">
+                    <option value="TODO" th:selected="${form.status?.name() == 'TODO'}">To do</option>
+                    <option value="IN_PROGRESS" th:selected="${form.status?.name() == 'IN_PROGRESS'}">In progress</option>
+                    <option value="DONE" th:selected="${form.status?.name() == 'DONE'}">Done</option>
+                </select>
+            </label>
+            <div th:replace="~{fragments :: fields(${form})}"></div>
+            <div class="buttons">
+                <button class="primary" type="submit">Save</button>
+                <a class="button" th:href="${form.type == null ? '/dashboard' : '/dashboard?type=' + form.type}">Cancel</a>
+            </div>
+        </form>
+
+        <!-- Two clicks on purpose: a deleted entry can't be brought back. -->
+        <details class="card-box" th:if="${id}">
+            <summary>Delete this entry</summary>
+            <p>It is gone for good. There is no undo.</p>
+            <form th:action="@{/dashboard/entries/{id}/delete(id=${id})}" method="post"><button class="danger" type="submit">Delete for good</button></form>
+        </details>
+    </div>
+</main>
+</body>
+</html>

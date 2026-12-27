@@ -5,6 +5,7 @@ import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -33,7 +34,7 @@ class DashboardTest extends IntegrationTest {
 
     @Test
     void anEmptyDiaryOpens() throws Exception {
-        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "Nothing here yet", "tasks are open", "not connected")
+        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "Nothing here yet", "open tasks", "What did you do today?", "not connected")
                 .doesNotContain("My details", "Undo");
     }
 
@@ -194,6 +195,96 @@ class DashboardTest extends IntegrationTest {
         mvc.perform(post(url).with(user(String.valueOf(ownerId)))).andExpect(status().isForbidden());   // no CSRF token
         mvc.perform(post("/dashboard/tasks/" + note + "/reopen").with(owner())).andExpect(status().isBadRequest());
         assertThat(statusOf(id)).isEqualTo("DONE");
+    }
+
+    // ---------- add, edit and delete by hand ----------
+
+    @Test
+    void addsAnEntryWithTheFormOnThePage() throws Exception {
+        MockHttpServletResponse page = mvc.perform(get("/dashboard").with(user(String.valueOf(ownerId))))
+                .andReturn().getResponse();
+        String csrf = find(page.getContentAsString(), "name=\"_csrf\" value=\"([^\"]+)\"");
+        assertThat(page.getContentAsString()).contains("action=\"/dashboard/entries\"");
+
+        var answer = mvc.perform(post("/dashboard/entries").with(user(String.valueOf(ownerId)))
+                        .cookie(page.getCookie("XSRF-TOKEN")).param("_csrf", csrf)
+                        .param("type", "LEARNING").param("title", " Heaps ").param("description", "line 1\r\nline 2")
+                        .param("tags", "#Java #dsa, spring boot,, dsa").param("link", "https://example.com").param("date", "2026-12-01"))
+                .andExpect(redirectedUrl("/dashboard")).andReturn().getResponse();
+
+        assertThat(jdbc.queryForObject("""
+                SELECT concat_ws('|', user_id, type, title, description, tags, link, entry_date, status) FROM entries""", String.class))
+                .isEqualTo(ownerId + "|LEARNING|Heaps|line 1\nline 2|{java,dsa,\"spring boot\"}|https://example.com|2026-12-01");
+        mvc.perform(get("/dashboard").cookie(answer.getCookie("SESSION")).with(owner()))
+                .andExpect(content().string(containsString("Added: Heaps")));
+    }
+
+    @Test
+    void onlyATitleIsNeeded() throws Exception {
+        // A browser sends the other fields as empty text.
+        mvc.perform(post("/dashboard/entries").param("type", "TASK").param("back", "TASK").param("title", "x")
+                        .param("description", "").param("tags", "").param("link", "").param("date", "").with(owner()))
+                .andExpect(redirectedUrl("/dashboard?type=TASK"));
+        assertThat(jdbc.queryForObject("""
+                SELECT status = 'TODO' AND entry_date = CURRENT_DATE AND description IS NULL AND link IS NULL AND tags = '{}'
+                FROM entries""", Boolean.class)).isTrue();
+    }
+
+    @ParameterizedTest(name = "{0}={1}")
+    @CsvSource({"title,' '", "link,javascript:alert(1)", "date,tomorrow"})
+    void aMistakeShowsTheFormAgainWithWhatWasTyped(String field, String wrong) throws Exception {
+        long id = insert("TASK", "old", "TODO");
+        for (String url : List.of("/dashboard/entries", "/dashboard/entries/" + id)) {
+            var request = post(url).param("type", "TASK").param("description", "my <long> text").param(field, wrong);
+            if (!field.equals("title")) {
+                request.param("title", "my title");
+            }
+            mvc.perform(request.with(owner())).andExpect(status().isBadRequest())
+                    .andExpect(content().string(containsString("again. " + field + ": ")))
+                    .andExpect(content().string(containsString("my &lt;long&gt; text")));
+        }
+        assertThat(jdbc.queryForList("SELECT title FROM entries", String.class)).containsExactly("old");
+    }
+
+    @Test
+    void anUnknownTypeGivesAReadablePage() throws Exception {
+        for (String type : List.of("NOPE", "")) {
+            mvc.perform(post("/dashboard/entries").param("type", type).param("title", "x").with(owner()))
+                    .andExpect(status().isBadRequest()).andExpect(content().contentTypeCompatibleWith("text/html"));
+        }
+    }
+
+    @Test
+    void editingKeepsWhatTheFormDoesNotShow() throws Exception {
+        long id = insert("TASK", "old \"name\"", "IN_PROGRESS");
+        jdbc.update("UPDATE entries SET extra = '{\"highlights\":[\"Fast\"]}', tags = '{a,b c}', entry_date = '2026-01-02'");
+        assertThat(open("/dashboard?type=TASK")).contains("href=\"/dashboard/entries/" + id + "/edit\"");
+        assertThat(open("/dashboard/entries/" + id + "/edit")).contains("old &quot;name&quot;", "a, b c", "2026-01-02",
+                "value=\"IN_PROGRESS\" selected");
+
+        mvc.perform(post("/dashboard/entries/" + id).param("type", "TASK").param("title", "new").param("status", "DONE")
+                .param("date", "2026-01-02").with(owner())).andExpect(redirectedUrl("/dashboard?type=TASK"));
+
+        assertThat(jdbc.queryForObject("SELECT concat_ws('|', title, status, entry_date, extra) FROM entries", String.class))
+                .isEqualTo("new|DONE|2026-01-02|{\"highlights\": [\"Fast\"]}");
+    }
+
+    @Test
+    void deletesOnlyThisEntry() throws Exception {
+        long id = insert("DIARY", "a", null);
+        insert("DIARY", "b", null);
+        mvc.perform(post("/dashboard/entries/" + id + "/delete").with(owner())).andExpect(redirectedUrl("/dashboard?type=DIARY"));
+        assertThat(titles(open("/dashboard?type=DIARY"))).containsExactly("b");
+    }
+
+    @Test
+    void writingByHandNeedsACsrfToken() throws Exception {
+        long id = insert("DIARY", "a", null);
+        for (String url : List.of("/dashboard/entries", "/dashboard/entries/" + id, "/dashboard/entries/" + id + "/delete")) {
+            mvc.perform(post(url).param("type", "DIARY").param("title", "x").with(user(String.valueOf(ownerId))))
+                    .andExpect(status().isForbidden());
+        }
+        assertThat(titles(open("/dashboard"))).containsExactly("a");
     }
 
     // ---------- menu numbers and calendar ----------

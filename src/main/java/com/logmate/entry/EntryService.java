@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -73,8 +72,8 @@ public class EntryService {
     }
 
     @Transactional(readOnly = true)
-    public List<DayCount> countByDay(Long userId, LocalDate from, LocalDate to) {
-        return entries.countByDayForUserId(userId, from, to);
+    public List<DayCount> countByDay(Long userId) {
+        return entries.countByDayForUserId(userId);
     }
 
     @Transactional

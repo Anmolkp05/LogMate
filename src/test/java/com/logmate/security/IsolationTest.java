@@ -175,6 +175,30 @@ class IsolationTest extends IntegrationTest {
     }
 
     @Test
+    void dashboardCannotOpenChangeOrDeleteAnotherUsersEntry() throws Exception {
+        String before = everythingOf(arjun);
+        String url = "/dashboard/entries/" + arjunsEntry;
+
+        String page = call(get(url + "/edit")).andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+        assertThat(page).doesNotContain("Arjun");
+        mvc.perform(post(url).param("type", "TASK").param("title", "hacked").with(as(riya))).andExpect(status().isNotFound());
+        mvc.perform(post(url + "/delete").with(as(riya))).andExpect(status().isNotFound());
+
+        assertThat(everythingOf(arjun)).isEqualTo(before);
+    }
+
+    @Test
+    void addingByHandIgnoresAUserIdFromTheForm() throws Exception {
+        String before = everythingOf(arjun);
+        mvc.perform(post("/dashboard/entries").param("type", "DIARY").param("title", "mine")
+                .param("userId", String.valueOf(arjun)).param("user.id", String.valueOf(arjun)).with(as(riya)))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(everythingOf(arjun)).isEqualTo(before);
+        assertThat(everythingOf(riya)).contains("mine");
+    }
+
+    @Test
     void dashboardCannotReopenAnotherUsersTask() throws Exception {
         jdbc.update("UPDATE entries SET status = 'DONE' WHERE id = ?", arjunsEntry);
         String before = everythingOf(arjun);

@@ -16,13 +16,15 @@
     </div>
 
     <div class="sheet">
+        <form th:replace="~{fragments :: add(${tab})}"></form>
         <th:block th:if="${doneId}"><div th:replace="~{fragments :: undo}"></div></th:block>
-        <section class="list">
+        <th:block th:if="${notice}"><div th:replace="~{fragments :: notice}"></div></th:block>
+        <section class="card-box list">
             <th:block th:each="e : ${entries}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
             <th:block th:if="${entries.isEmpty()}">
                 <p class="empty" th:if="${page > 0 or status != null}">Nothing here.</p>
                 <p class="empty" th:unless="${page > 0 or status != null}">
-                    Nothing here yet. Tell your Claude: <q th:text="${tab.example}">add a task</q>
+                    Nothing here yet. Add one yourself, or tell your Claude: <q th:text="${tab.example}">add a task</q>
                 </p>
             </th:block>
         </section>
