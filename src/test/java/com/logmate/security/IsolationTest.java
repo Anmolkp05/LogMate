@@ -169,7 +169,19 @@ class IsolationTest extends IntegrationTest {
         String page = call(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
         assertThat(page).doesNotContain("Arjun", "arjun");
+        // Two people have one task each. The menu and the calendar must count only mine.
+        assertThat(page).contains("class=\"count\">1<").doesNotContain("class=\"count\">2<", "2 entries");
         assertThat(page.contains("Riya&#39;s task")).isEqualTo(!path.endsWith("page=1"));
+    }
+
+    @Test
+    void dashboardCannotReopenAnotherUsersTask() throws Exception {
+        jdbc.update("UPDATE entries SET status = 'DONE' WHERE id = ?", arjunsEntry);
+        String before = everythingOf(arjun);
+
+        call(post("/dashboard/tasks/" + arjunsEntry + "/reopen")).andExpect(status().isNotFound());
+
+        assertThat(everythingOf(arjun)).isEqualTo(before);
     }
 
     @Test

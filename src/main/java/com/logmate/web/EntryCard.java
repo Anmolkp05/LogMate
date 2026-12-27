@@ -32,6 +32,10 @@ record EntryCard(Long id, EntryType type, String title, String description, Stri
         return type == EntryType.TASK && status != TaskStatus.DONE;
     }
 
+    public boolean isDone() {
+        return status == TaskStatus.DONE;
+    }
+
     public String statusLabel() {
         return switch (status) {
             case null -> null;

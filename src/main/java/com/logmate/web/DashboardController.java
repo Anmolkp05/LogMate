@@ -7,6 +7,7 @@ import com.logmate.entry.EntryDtos.EntryQuery;
 import com.logmate.entry.EntryService;
 import com.logmate.entry.EntryType;
 import com.logmate.entry.TaskStatus;
+import com.logmate.entry.TypeCount;
 import com.logmate.oauth.ClaudeConnections;
 import com.logmate.security.CurrentUser;
 import com.logmate.user.Profile;
@@ -26,9 +27,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.LocalDate;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -88,6 +92,11 @@ public class DashboardController {
         }
         model.addAttribute("latest", latest);
 
+        LocalDate today = LocalDate.now();
+        model.addAttribute("activity", ActivityCalendar.of(entries.countByDay(me,
+                ActivityCalendar.firstDay(today), ActivityCalendar.lastDay(today)), today));
+        addCounts(me, model);
+
         model.addAttribute("connected", connections.isConnected(me));
         model.addAttribute("mcpUrl", mcpUrl);
         return "dashboard";
@@ -98,12 +107,14 @@ public class DashboardController {
     public String tab(@RequestParam EntryType type,
                       @RequestParam(required = false) TaskStatus status,
                       @RequestParam(required = false) Integer page, Model model) {
-        Slice<Entry> slice = entries.list(currentUser.id(), new EntryQuery(type, status, page, null));
+        Long me = currentUser.id();
+        Slice<Entry> slice = entries.list(me, new EntryQuery(type, status, page, null));
         model.addAttribute("tab", Tab.of(type));
         model.addAttribute("status", status);
         model.addAttribute("page", slice.getNumber());
         model.addAttribute("hasMore", slice.hasNext());
         model.addAttribute("entries", slice.stream().map(EntryCard::from).toList());
+        addCounts(me, model);
         return "entries";
     }
 
@@ -115,8 +126,34 @@ public class DashboardController {
     public String markDone(@PathVariable Long id,
                            @RequestParam(required = false) EntryType type,
                            @RequestParam(required = false) TaskStatus status,
-                           @RequestParam(required = false) Integer page) {
-        entries.setTaskStatus(currentUser.id(), id, TaskStatus.DONE);
+                           @RequestParam(required = false) Integer page, RedirectAttributes next) {
+        Long me = currentUser.id();
+        TaskStatus before = entries.get(me, id).getStatus();
+        Entry task = entries.setTaskStatus(me, id, TaskStatus.DONE);
+        if (before != TaskStatus.DONE) {
+            // Flash attributes live for exactly one more page: the one that says "Done" and offers Undo.
+            next.addFlashAttribute("doneId", id);
+            next.addFlashAttribute("doneTitle", task.getTitle());
+            next.addFlashAttribute("doneBefore", before.name());
+        }
+        return backTo(type, status, page);
+    }
+
+    /** Undo, and the tick of a finished task. "to" is the status from before, so a started task stays started. */
+    @PostMapping("/dashboard/tasks/{id}/reopen")
+    public String reopen(@PathVariable Long id,
+                         @RequestParam(defaultValue = "TODO") TaskStatus to,
+                         @RequestParam(required = false) EntryType type,
+                         @RequestParam(required = false) TaskStatus status,
+                         @RequestParam(required = false) Integer page) {
+        if (to == TaskStatus.DONE) {
+            throw new BadRequestException("A reopened task can't be DONE");
+        }
+        entries.setTaskStatus(currentUser.id(), id, to);
+        return backTo(type, status, page);
+    }
+
+    private static String backTo(EntryType type, TaskStatus status, Integer page) {
         return "redirect:" + UriComponentsBuilder.fromPath("/dashboard")
                 .queryParamIfPresent("type", Optional.ofNullable(type))
                 .queryParamIfPresent("status", Optional.ofNullable(status))
@@ -145,6 +182,17 @@ public class DashboardController {
 
     private static ModelAndView problem(HttpStatus status, String message) {
         return new ModelAndView("problem", Map.of("message", message), status);
+    }
+
+    /** The numbers in the menu. For tasks only the open ones count, because those still need work. */
+    private void addCounts(Long userId, Model model) {
+        Map<String, Long> counts = new HashMap<>();
+        for (TypeCount each : entries.countByType(userId)) {
+            if (each.status() != TaskStatus.DONE) {
+                counts.merge(Tab.of(each.type()).name(), each.count(), Long::sum);
+            }
+        }
+        model.addAttribute("counts", counts);
     }
 
     private List<EntryCard> newest(Long userId, EntryType type, TaskStatus status, int count) {

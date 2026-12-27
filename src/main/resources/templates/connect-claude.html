@@ -1,13 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Allow Claude? - LogMate</title>
-    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
-    <link rel="stylesheet" href="/css/app.css">
-</head>
-<body>
+<head th:replace="~{fragments :: head('Allow Claude?')}"></head>
+<body class="cover">
 <main class="card">
     <h1>Allow Claude to use your diary?</h1>
     <p>You are logged in as <strong th:text="${name}">Riya</strong>. Claude will be able to:</p>

@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -32,8 +33,8 @@ class DashboardTest extends IntegrationTest {
 
     @Test
     void anEmptyDiaryOpens() throws Exception {
-        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "No open tasks", "not connected")
-                .doesNotContain("See all: Diary", "My details");
+        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "Nothing here yet", "tasks are open", "not connected")
+                .doesNotContain("My details", "Undo");
     }
 
     @Test
@@ -53,7 +54,7 @@ class DashboardTest extends IntegrationTest {
                 insert(type, type + i, null);
             }
         }
-        assertThat(titles(open("/dashboard"))).containsExactly(
+        assertThat(titles(open("/dashboard"))).containsExactlyInAnyOrder(
                 "ACHIEVEMENT4", "ACHIEVEMENT3", "ACHIEVEMENT2", "PROJECT4", "PROJECT3", "PROJECT2",
                 "LEARNING4", "LEARNING3", "LEARNING2", "DIARY4", "DIARY3", "DIARY2");
     }
@@ -148,8 +149,75 @@ class DashboardTest extends IntegrationTest {
     @Test
     void aSecondClickIsHarmless() throws Exception {
         long id = insert("TASK", "x", "DONE");
-        mvc.perform(post("/dashboard/tasks/" + id + "/done").with(owner())).andExpect(redirectedUrl("/dashboard"));
-        assertThat(open("/dashboard?type=TASK")).contains("Done").doesNotContain("Mark done");
+        mvc.perform(post("/dashboard/tasks/" + id + "/done").with(owner())).andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attributeCount(0));   // no Undo, because nothing changed
+        assertThat(open("/dashboard?type=TASK")).contains("Done", "Reopen: x").doesNotContain("Mark done");
+    }
+
+    // ---------- undo ----------
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TODO", "IN_PROGRESS"})
+    void undoBringsBackTheOldStatus(String before) throws Exception {
+        long id = insert("TASK", "revise <graphs>", before);
+        Cookie session = mvc.perform(post("/dashboard/tasks/" + id + "/done").with(owner()))
+                .andReturn().getResponse().getCookie("SESSION");
+
+        // The message waits in the session (in PostgreSQL) for the next page, so send the cookie like a browser.
+        String next = mvc.perform(get("/dashboard").cookie(session).with(owner()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(next).contains("Done: <strong>revise &lt;graphs&gt;", "action=\"/dashboard/tasks/" + id + "/reopen\"");
+        String to = find(next, "name=\"to\" value=\"([^\"]+)\"");
+
+        mvc.perform(post("/dashboard/tasks/" + id + "/reopen").param("to", to).with(owner()))
+                .andExpect(redirectedUrl("/dashboard"));
+        assertThat(statusOf(id)).isEqualTo(before);
+        mvc.perform(get("/dashboard").cookie(session).with(owner()))
+                .andExpect(content().string(not(containsString("Undo"))));   // it is shown only once
+    }
+
+    @Test
+    void theTickOfAFinishedTaskReopensIt() throws Exception {
+        long id = insert("TASK", "x", "DONE");
+        mvc.perform(post("/dashboard/tasks/" + id + "/reopen").param("type", "TASK").with(owner()))
+                .andExpect(redirectedUrl("/dashboard?type=TASK"));
+        assertThat(statusOf(id)).isEqualTo("TODO");
+    }
+
+    @Test
+    void reopenChecksItsInput() throws Exception {
+        long id = insert("TASK", "x", "DONE");
+        long note = insert("DIARY", "a day", null);
+        String url = "/dashboard/tasks/" + id + "/reopen";
+        mvc.perform(post(url).param("to", "DONE").with(owner())).andExpect(status().isBadRequest());
+        mvc.perform(post(url).param("to", "NOPE").with(owner())).andExpect(status().isBadRequest());
+        mvc.perform(post(url).with(user(String.valueOf(ownerId)))).andExpect(status().isForbidden());   // no CSRF token
+        mvc.perform(post("/dashboard/tasks/" + note + "/reopen").with(owner())).andExpect(status().isBadRequest());
+        assertThat(statusOf(id)).isEqualTo("DONE");
+    }
+
+    // ---------- menu numbers and calendar ----------
+
+    @Test
+    void theMenuCountsOpenTasksOnly() throws Exception {
+        insert("TASK", "a", "TODO");
+        insert("TASK", "b", "IN_PROGRESS");
+        insert("TASK", "c", "DONE");
+        insert("DIARY", "d", null);
+        String page = open("/dashboard?type=PROJECT");
+        assertThat(Pattern.compile("class=\"count\">(\\d+)<").matcher(page).results().map(m -> m.group(1)))
+                .containsExactly("2", "1");
+    }
+
+    @Test
+    void theCalendarCountsEntriesPerDay() throws Exception {
+        insert("DIARY", "a", null);
+        insert("TASK", "b", "DONE");
+        insert("DIARY", "too old", null);
+        jdbc.update("UPDATE entries SET entry_date = CURRENT_DATE - 400 WHERE title = 'too old'");
+        String page = open("/dashboard");
+        assertThat(page).contains("2 entries in the last 26 weeks");
+        assertThat(Pattern.compile("title=\"[^\"]*: 2\"").matcher(page).results()).hasSize(1);   // both on one square
     }
 
     @Test

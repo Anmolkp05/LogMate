@@ -5,50 +5,87 @@
 <head th:fragment="head(title)">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title th:text="|${title} - LogMate|">LogMate</title>
     <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
     <link rel="stylesheet" href="/css/app.css">
 </head>
 
 <body>
+<svg class="icon" th:fragment="icon(name)" aria-hidden="true"><use th:href="|/images/icons.svg#${name}|"></use></svg>
+
 <!-- current = the open Tab, or null on the overview -->
-<header class="top" th:fragment="top(current)">
-    <div class="bar">
-        <a class="brand" href="/dashboard">LogMate</a>
-        <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
-        <form th:action="@{/logout}" method="post"><button class="small" type="submit">Log out</button></form>
-    </div>
+<header class="side" th:fragment="side(current)">
+    <a class="brand" href="/dashboard"><img src="/images/favicon.svg" alt="" width="32" height="32">LogMate</a>
     <nav aria-label="Diary">
-        <a href="/dashboard" th:attr="aria-current=${current == null ? 'page' : null}">Overview</a>
-        <a th:each="t : ${tabs}" th:href="@{/dashboard(type=${t.type})}" th:text="${t.label}"
-           th:attr="aria-current=${t == current ? 'page' : null}">Tasks</a>
+        <a href="/dashboard" th:attr="aria-current=${current == null ? 'page' : null}"><svg th:replace="~{fragments :: icon('home')}"></svg>Overview</a>
+        <a th:each="t : ${tabs}" th:href="@{/dashboard(type=${t.type})}" th:attr="aria-current=${t == current ? 'page' : null}">
+            <svg th:replace="~{fragments :: icon(${t.icon})}"></svg><span th:text="${t.label}">Tasks</span>
+            <span class="count" th:if="${counts.get(t.name()) != null}" th:text="${counts.get(t.name())}">3</span>
+        </a>
     </nav>
+    <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
+    <form th:action="@{/logout}" method="post">
+        <button class="quiet" type="submit"><svg th:replace="~{fragments :: icon('logout')}"></svg>Log out</button>
+    </form>
 </header>
 
+<!-- Only a tab has these. They bring the person back to the same tab and page. -->
+<th:block th:fragment="where">
+    <input type="hidden" name="type" th:if="${tab}" th:value="${tab.type}">
+    <input type="hidden" name="status" th:if="${status}" th:value="${status}">
+    <input type="hidden" name="page" th:if="${page}" th:value="${page}">
+</th:block>
+
+<!-- Shown once, right after a task was marked done. -->
+<div class="toast" role="status" th:fragment="undo">
+    <svg th:replace="~{fragments :: icon('check')}"></svg>
+    <p>Done: <strong th:text="${doneTitle}">Revise graphs</strong></p>
+    <form th:action="@{/dashboard/tasks/{id}/reopen(id=${doneId})}" method="post">
+        <input type="hidden" name="to" th:value="${doneBefore}">
+        <th:block th:replace="~{fragments :: where}"></th:block>
+        <button type="submit"><svg th:replace="~{fragments :: icon('undo')}"></svg>Undo</button>
+    </form>
+</div>
+
 <!-- th:text escapes everything, so text written by a person or by Claude never becomes HTML. -->
-<article class="entry" th:fragment="entry(e)">
+<article class="entry" th:fragment="entry(e)" th:classappend="${e.isDone() ? 'is-done' : ''}">
+    <form th:if="${e.canBeDone()}" th:action="@{/dashboard/tasks/{id}/done(id=${e.id})}" method="post">
+        <th:block th:replace="~{fragments :: where}"></th:block>
+        <button class="tick" type="submit" title="Mark done" th:attr="aria-label=|Mark done: ${e.title}|"><svg th:replace="~{fragments :: icon('check')}"></svg></button>
+    </form>
+    <form th:if="${e.isDone()}" th:action="@{/dashboard/tasks/{id}/reopen(id=${e.id})}" method="post">
+        <th:block th:replace="~{fragments :: where}"></th:block>
+        <button class="tick" type="submit" title="Reopen" th:attr="aria-label=|Reopen: ${e.title}|"><svg th:replace="~{fragments :: icon('check')}"></svg></button>
+    </form>
+    <time class="day" th:unless="${e.status}" th:datetime="${e.date}">
+        <b th:text="${e.date.dayOfMonth}">27</b>
+        <span th:text="${#temporals.format(e.date, 'MMM yyyy', new java.util.Locale('en'))}">Dec 2026</span>
+    </time>
     <div class="entry-text">
         <h3 th:text="${e.title}">Title</h3>
-        <p class="meta">
-            <span class="status" th:if="${e.status}" th:classappend="${e.status.name() == 'DONE' ? 'is-done' : ''}"
-                  th:text="${e.statusLabel()}">To do</span>
+        <p class="meta" th:if="${e.status}">
+            <span class="status" th:classappend="|is-${#strings.toLowerCase(e.status)}|" th:text="${e.statusLabel()}">To do</span>
             <time th:datetime="${e.date}" th:text="${#temporals.format(e.date, 'd MMM yyyy', new java.util.Locale('en'))}">1 Jan 2026</time>
         </p>
         <p class="description" th:if="${e.description}" th:text="${e.description}">Details</p>
         <ul th:unless="${e.highlights.isEmpty()}"><li th:each="h : ${e.highlights}" th:text="${h}">Point</li></ul>
         <p class="links" th:if="${e.link != null or !e.links.isEmpty()}">
-            <a th:if="${e.link}" th:href="${e.link}" rel="noopener noreferrer">Open link</a>
-            <a th:each="l : ${e.links}" th:href="${l.url}" th:text="${l.label}" rel="noopener noreferrer">Demo</a>
+            <a th:if="${e.link}" th:href="${e.link}" rel="noopener noreferrer">Open link<svg th:replace="~{fragments :: icon('link')}"></svg></a>
+            <a th:each="l : ${e.links}" th:href="${l.url}" rel="noopener noreferrer"><span th:text="${l.label}">Demo</span><svg th:replace="~{fragments :: icon('link')}"></svg></a>
         </p>
         <p class="tags" th:unless="${e.tags.isEmpty()}"><span th:each="t : ${e.tags}" th:text="${t}">java</span></p>
     </div>
-    <form th:if="${e.canBeDone()}" th:action="@{/dashboard/tasks/{id}/done(id=${e.id})}" method="post">
-        <!-- Only a tab has these. They bring the person back to the same tab and page. -->
-        <input type="hidden" name="type" th:if="${tab}" th:value="${tab.type}">
-        <input type="hidden" name="status" th:if="${status}" th:value="${status}">
-        <input type="hidden" name="page" th:if="${page}" th:value="${page}">
-        <button class="small" type="submit" th:attr="aria-label=|Mark done: ${e.title}|">Mark done</button>
-    </form>
 </article>
+
+<!-- One block of the overview: a tab and its newest entries. -->
+<section th:fragment="latest(t, title, list)" th:classappend="${t.icon}">
+    <div class="bar">
+        <h2><span class="chip"><svg th:replace="~{fragments :: icon(${t.icon})}"></svg></span><span th:text="${title}">Projects</span></h2>
+        <a th:href="@{/dashboard(type=${t.type})}" th:attr="aria-label=|See all: ${t.label}|">See all</a>
+    </div>
+    <th:block th:each="e : ${list}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
+    <p class="empty" th:if="${list.isEmpty()}">Nothing here yet. Tell your Claude: <q th:text="${t.example}">add a task</q></p>
+</section>
 </body>
 </html>
