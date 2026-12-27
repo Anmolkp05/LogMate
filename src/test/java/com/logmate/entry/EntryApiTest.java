@@ -157,6 +157,18 @@ class EntryApiTest extends IntegrationTest {
         }
 
         @Test
+        void extraIsLimitedTo10000Characters() throws Exception {
+            // {"note":"..."} is 11 characters around the text.
+            String fits = "{\"type\":\"PROJECT\",\"title\":\"x\",\"extra\":{\"note\":\"" + "a".repeat(9_989) + "\"}}";
+            String tooLong = fits.replace("aaa\"", "aaaa\"");
+            long id = createdId(fits);
+
+            post(tooLong).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(containsString("extra")));
+            put(id, tooLong).andExpect(status().isBadRequest());
+        }
+
+        @Test
         void atMost5000EntriesPerPerson() throws Exception {
             String fill = """
                     INSERT INTO entries (user_id, type, title)
