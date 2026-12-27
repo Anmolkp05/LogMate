@@ -27,6 +27,11 @@ record EntryCard(Long id, EntryType type, String title, String description, Stri
                         .filter(String.class::isInstance).map(String.class::cast).toList());
     }
 
+    /** Only tasks that are not finished get the "Mark done" button. */
+    public boolean canBeDone() {
+        return type == EntryType.TASK && status != TaskStatus.DONE;
+    }
+
     public String statusLabel() {
         return switch (status) {
             case null -> null;

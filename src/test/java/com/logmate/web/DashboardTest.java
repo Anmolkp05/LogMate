@@ -1,11 +1,13 @@
 package com.logmate.web;
 
 import com.logmate.support.IntegrationTest;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -13,7 +15,9 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** The pages a person sees after the login. IsolationTest checks that they show only their own data. */
@@ -110,6 +114,61 @@ class DashboardTest extends IntegrationTest {
                 .andExpect(content().string(containsString("Back to my diary")));
     }
 
+    // ---------- mark done ----------
+
+    @Test
+    void theButtonOnThePageMarksATaskDone() throws Exception {
+        long id = insert("TASK", "revise graphs", "TODO");
+        long other = insert("TASK", "another", "TODO");
+
+        // Like a browser: only what the page itself contains is sent back, and no JavaScript adds a header.
+        MockHttpServletResponse page = mvc.perform(get("/dashboard").with(user(String.valueOf(ownerId))))
+                .andReturn().getResponse();
+        Cookie csrfCookie = page.getCookie("XSRF-TOKEN");
+        String csrf = find(page.getContentAsString(), "name=\"_csrf\" value=\"([^\"]+)\"");
+        assertThat(page.getContentAsString()).contains("action=\"/dashboard/tasks/" + id + "/done\"");
+
+        mvc.perform(post("/dashboard/tasks/" + id + "/done").with(user(String.valueOf(ownerId)))
+                        .cookie(csrfCookie).param("_csrf", csrf))
+                .andExpect(redirectedUrl("/dashboard"));
+
+        assertThat(statusOf(id)).isEqualTo("DONE");
+        assertThat(statusOf(other)).isEqualTo("TODO");
+        assertThat(titles(open("/dashboard"))).containsExactly("another");
+    }
+
+    @Test
+    void markingDoneReturnsToTheSameTab() throws Exception {
+        long id = insert("TASK", "x", "TODO");
+        assertThat(open("/dashboard?type=TASK&status=TODO")).contains("name=\"type\" value=\"TASK\"", "name=\"status\" value=\"TODO\"");
+        mvc.perform(post("/dashboard/tasks/" + id + "/done").param("type", "TASK").param("status", "TODO").param("page", "1")
+                .with(owner())).andExpect(redirectedUrl("/dashboard?type=TASK&status=TODO&page=1"));
+    }
+
+    @Test
+    void aSecondClickIsHarmless() throws Exception {
+        long id = insert("TASK", "x", "DONE");
+        mvc.perform(post("/dashboard/tasks/" + id + "/done").with(owner())).andExpect(redirectedUrl("/dashboard"));
+        assertThat(open("/dashboard?type=TASK")).contains("Done").doesNotContain("Mark done");
+    }
+
+    @Test
+    void onlyTasksCanBeDoneAndOnlyIfTheyExist() throws Exception {
+        long note = insert("DIARY", "a day", null);
+        assertThat(open("/dashboard?type=DIARY")).doesNotContain("Mark done");
+        mvc.perform(post("/dashboard/tasks/" + note + "/done").with(owner())).andExpect(status().isBadRequest());
+        mvc.perform(post("/dashboard/tasks/999/done").with(owner())).andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("does not exist any more")));
+    }
+
+    @Test
+    void markingDoneNeedsALoginAndACsrfToken() throws Exception {
+        long id = insert("TASK", "x", "TODO");
+        mvc.perform(post("/dashboard/tasks/" + id + "/done").with(user(String.valueOf(ownerId)))).andExpect(status().isForbidden());
+        mvc.perform(post("/dashboard/tasks/" + id + "/done").with(csrfToken())).andExpect(redirectedUrl("/"));
+        assertThat(statusOf(id)).isEqualTo("TODO");
+    }
+
     // ---------- text and links written by people and by Claude ----------
 
     @Test
@@ -145,6 +204,10 @@ class DashboardTest extends IntegrationTest {
     private long insert(String type, String title, String status) {
         return jdbc.queryForObject("INSERT INTO entries (user_id, type, title, status) VALUES (?, ?, ?, ?) RETURNING id",
                 Long.class, ownerId, type, title, status);
+    }
+
+    private String statusOf(long id) {
+        return jdbc.queryForObject("SELECT status FROM entries WHERE id = ?", String.class, id);
     }
 
     private static List<String> titles(String html) {
