@@ -2,15 +2,16 @@ package com.logmate.entry;
 
 import com.logmate.common.BadRequestException;
 import com.logmate.common.NotFoundException;
+import com.logmate.entry.EntryDtos.EntryQuery;
 import com.logmate.entry.EntryDtos.EntryRequest;
 import com.logmate.user.User;
 import com.logmate.user.UserService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-
-import java.util.List;
 
 /**
  * The business logic. Controllers (and later the MCP server) call these methods,
@@ -25,6 +26,8 @@ import java.util.List;
 @Service
 @Validated
 public class EntryService {
+
+    static final int MAX_ENTRIES = 5000;
 
     private final EntryRepository entries;
     private final UserService userService;
@@ -43,10 +46,9 @@ public class EntryService {
     }
 
     @Transactional(readOnly = true)
-    public List<Entry> list(Long userId, EntryType type) {
-        return type == null
-                ? entries.findByUserIdOrderByEntryDateDescIdDesc(userId)
-                : entries.findByUserIdAndTypeOrderByEntryDateDescIdDesc(userId, type);
+    public Slice<Entry> list(Long userId, @Valid EntryQuery query) {
+        return entries.findByUserId(userId, query.type(), query.status(),
+                PageRequest.of(query.page(), query.size()));
     }
 
     @Transactional(readOnly = true)

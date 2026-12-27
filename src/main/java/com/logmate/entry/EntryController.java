@@ -1,13 +1,13 @@
 package com.logmate.entry;
 
+import com.logmate.entry.EntryDtos.EntryPage;
+import com.logmate.entry.EntryDtos.EntryQuery;
 import com.logmate.entry.EntryDtos.EntryRequest;
 import com.logmate.entry.EntryDtos.EntryResponse;
 import com.logmate.security.CurrentUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * Private API: "me" is whoever CurrentUser says it is.
@@ -32,8 +32,11 @@ public class EntryController {
     }
 
     @GetMapping
-    public List<EntryResponse> list(@RequestParam(required = false) EntryType type) {
-        return service.list(currentUser.id(), type).stream().map(EntryResponse::from).toList();
+    public EntryPage list(@RequestParam(required = false) EntryType type,
+                          @RequestParam(required = false) TaskStatus status,
+                          @RequestParam(required = false) Integer page,
+                          @RequestParam(required = false) Integer size) {
+        return EntryPage.from(service.list(currentUser.id(), new EntryQuery(type, status, page, size)));
     }
 
     @GetMapping("/{id}")

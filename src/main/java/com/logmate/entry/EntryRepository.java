@@ -1,8 +1,10 @@
 package com.logmate.entry;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -19,9 +21,22 @@ public interface EntryRepository extends Repository<Entry, Long> {
     /** Takes an Entry, not an id, so the caller must first load it with findByIdAndUserId. */
     void delete(Entry entry);
 
-    List<Entry> findByUserIdOrderByEntryDateDescIdDesc(Long userId);
-
-    List<Entry> findByUserIdAndTypeOrderByEntryDateDescIdDesc(Long userId, EntryType type);
+    /**
+     * One page of a user's entries, newest first. A null type or status means "any".
+     *
+     * The id is part of the order because many entries share a date. Without it, PostgreSQL may
+     * return them in a different order each time, and an entry could show up on two pages or on none.
+     *
+     * Slice, not Page: it reads one extra row to see if there is more. Page would also count
+     * all rows on every call.
+     */
+    @Query("""
+            SELECT e FROM Entry e
+            WHERE e.user.id = :userId
+              AND (:type IS NULL OR e.type = :type)
+              AND (:status IS NULL OR e.status = :status)
+            ORDER BY e.entryDate DESC, e.id DESC""")
+    Slice<Entry> findByUserId(Long userId, EntryType type, TaskStatus status, Pageable page);
 
     // Look up by id AND owner, so one user can never touch another user's entry
     Optional<Entry> findByIdAndUserId(Long id, Long userId);

@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -86,8 +87,14 @@ class IsolationTest extends IntegrationTest {
 
     @Test
     void restListsOnlyMyEntries() throws Exception {
-        call(get("/api/me/entries")).andExpect(jsonPath("$[*].title", contains("Riya's task")));
-        call(get("/api/me/entries?type=TASK")).andExpect(jsonPath("$[*].title", contains("Riya's task")));
+        call(get("/api/me/entries")).andExpect(jsonPath("$.entries[*].title", contains("Riya's task")));
+        call(get("/api/me/entries?type=TASK")).andExpect(jsonPath("$.entries[*].title", contains("Riya's task")));
+    }
+
+    @Test
+    void theNextPageHasNobodyElsesEntries() throws Exception {
+        call(get("/api/me/entries?size=1")).andExpect(jsonPath("$.hasMore").value(false));
+        call(get("/api/me/entries?size=1&page=1")).andExpect(jsonPath("$.entries", empty()));
     }
 
     @Test
@@ -113,7 +120,7 @@ class IsolationTest extends IntegrationTest {
                     t.updateEntry(id, "hacked", null, null, null, null, null, null, null)),
             "complete_task", (t, id) -> assertNotFound(() -> t.completeTask(id)),
             "delete_entry", (t, id) -> assertNotFound(() -> t.deleteEntry(id)),
-            "list_entries", (t, id) -> assertThat(t.listEntries(null, null))
+            "list_entries", (t, id) -> assertThat(t.listEntries(null, null, null, null).entries())
                     .extracting(EntryResponse::title).containsExactly("Riya's task"),
             "add_entry", (t, id) -> t.addEntry(EntryType.LEARNING, "Riya learned Flyway",
                     null, null, null, null, null, null, null),
