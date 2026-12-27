@@ -65,7 +65,7 @@ class GoogleLoginTest extends IntegrationTest {
         Browser browser = new Browser();
         browser.login().andExpectDashboard();
 
-        browser.open("/dashboard", "Hello, Riya Sharma");
+        browser.open("/dashboard", ", Riya Sharma</span>");
         assertThat(count("users")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT provider || ':' || subject FROM user_identities", String.class))
                 .isEqualTo("google:google-1");
@@ -79,7 +79,7 @@ class GoogleLoginTest extends IntegrationTest {
         Browser secondDay = new Browser();
         secondDay.login().andExpectDashboard();
 
-        secondDay.open("/dashboard", "Hello, Riya (edited)");
+        secondDay.open("/dashboard", ", Riya (edited)</span>");
         assertThat(count("users")).isEqualTo(1);
     }
 
@@ -106,7 +106,7 @@ class GoogleLoginTest extends IntegrationTest {
         google.name = null;
         Browser browser = new Browser();
         browser.login().andExpectDashboard();
-        browser.open("/dashboard", "Hello, New user");
+        browser.open("/dashboard", ", New user</span>");
     }
 
     @Test

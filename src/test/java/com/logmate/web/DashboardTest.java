@@ -34,7 +34,7 @@ class DashboardTest extends IntegrationTest {
 
     @Test
     void anEmptyDiaryOpens() throws Exception {
-        assertThat(open("/dashboard")).contains("Hello, Anmol", "Tester", "Nothing here yet", "tasks are open", "What did you do today?", "not connected")
+        assertThat(open("/dashboard")).contains(", Anmol</span>", "Tester", "Nothing here yet", "<b>0 days</b>", "<b>0 entries</b>", "<b>0 open</b>", "No open tasks", "What did you do today?", "not connected")
                 .doesNotContain("My details", "Undo");
     }
 
@@ -45,19 +45,35 @@ class DashboardTest extends IntegrationTest {
         for (int i = 1; i <= 6; i++) {
             insert("TASK", "todo " + i, "TODO");
         }
-        assertThat(titles(open("/dashboard"))).containsExactly("started", "todo 6", "todo 5", "todo 4", "todo 3");
+        assertThat(openTasks(open("/dashboard"))).containsExactly("started", "todo 6", "todo 5", "todo 4", "todo 3");
     }
 
     @Test
-    void showsTheNewestThreeOfEveryOtherType() throws Exception {
+    void theTimelineShowsTheNewestEightWithoutOpenTasks() throws Exception {
+        insert("TASK", "open", "TODO");
         for (String type : List.of("ACHIEVEMENT", "PROJECT", "LEARNING", "DIARY")) {
-            for (int i = 1; i <= 4; i++) {
-                insert(type, type + i, null);
-            }
+            insert(type, type + "1", null);
+            insert(type, type + "2", null);
         }
-        assertThat(titles(open("/dashboard"))).containsExactlyInAnyOrder(
-                "ACHIEVEMENT4", "ACHIEVEMENT3", "ACHIEVEMENT2", "PROJECT4", "PROJECT3", "PROJECT2",
-                "LEARNING4", "LEARNING3", "LEARNING2", "DIARY4", "DIARY3", "DIARY2");
+        insert("TASK", "finished", "DONE");
+        assertThat(timeline(open("/dashboard"))).containsExactly("finished", "DIARY2", "DIARY1", "LEARNING2", "LEARNING1",
+                "PROJECT2", "PROJECT1", "ACHIEVEMENT2");
+    }
+
+    @Test
+    void theTimelineCanShowOneType() throws Exception {
+        insert("TASK", "open", "TODO");
+        insert("TASK", "finished", "DONE");
+        insert("DIARY", "a day", null);
+        assertThat(timeline(open("/dashboard?show=TASK"))).containsExactly("finished");
+        assertThat(timeline(open("/dashboard?show=DIARY"))).containsExactly("a day");
+        assertThat(open("/dashboard?show=PROJECT")).contains("shows up here", "href=\"/dashboard?type=PROJECT\">Open the full list");
+    }
+
+    @ParameterizedTest(name = "at {0}:00 it says {1}")
+    @CsvSource({"4,Good evening", "5,Good morning", "11,Good morning", "12,Good afternoon", "16,Good afternoon", "17,Good evening"})
+    void greetsByTheTimeOfDay(int hour, String greeting) {
+        assertThat(DashboardController.greeting(hour)).isEqualTo(greeting);
     }
 
     @Test
@@ -109,7 +125,7 @@ class DashboardTest extends IntegrationTest {
     }
 
     @ParameterizedTest(name = "{0} gives a page, not JSON")
-    @ValueSource(strings = {"type=NOPE", "type=TASK&status=NOPE", "type=TASK&page=-1", "type=TASK&page=x"})
+    @ValueSource(strings = {"show=NOPE", "type=NOPE", "type=TASK&status=NOPE", "type=TASK&page=-1", "type=TASK&page=x"})
     void aWrongAddressGivesAReadablePage(String query) throws Exception {
         mvc.perform(get("/dashboard?" + query).with(owner())).andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("text/html"))
@@ -136,7 +152,7 @@ class DashboardTest extends IntegrationTest {
 
         assertThat(statusOf(id)).isEqualTo("DONE");
         assertThat(statusOf(other)).isEqualTo("TODO");
-        assertThat(titles(open("/dashboard"))).containsExactly("another");
+        assertThat(openTasks(open("/dashboard"))).containsExactly("another");
     }
 
     @Test
@@ -367,6 +383,14 @@ class DashboardTest extends IntegrationTest {
 
     private String statusOf(long id) {
         return jdbc.queryForObject("SELECT status FROM entries WHERE id = ?", String.class, id);
+    }
+
+    private static List<String> openTasks(String overview) {
+        return titles(overview.substring(overview.indexOf("Open tasks</h2>")));
+    }
+
+    private static List<String> timeline(String overview) {
+        return titles(overview.substring(0, overview.indexOf("Open tasks</h2>")));
     }
 
     private static List<String> titles(String html) {

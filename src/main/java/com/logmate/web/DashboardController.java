@@ -33,10 +33,8 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.time.LocalDate;
-import java.util.EnumMap;
+import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -50,7 +48,7 @@ import java.util.stream.Stream;
 public class DashboardController {
 
     private static final int TASKS_ON_OVERVIEW = 5;
-    private static final int LATEST_ON_OVERVIEW = 3;
+    private static final int ACTIVITY_ON_OVERVIEW = 8;
 
     private final EntryService entries;
     private final ProfileService profiles;
@@ -73,35 +71,35 @@ public class DashboardController {
         return Tab.values();
     }
 
-    /** The overview: open tasks first, then the newest few of every other type. */
+    /** The overview: Claude's connection, open tasks, and what happened lately. show = only this type in the timeline. */
     @GetMapping("/dashboard")
-    public String overview(Model model) {
+    public String overview(@RequestParam(required = false) EntryType show, Model model) {
         Long me = currentUser.id();
         ProfileView person = profiles.get(me);
-        model.addAttribute("name", person.name());
         model.addAttribute("headline", person.headline());
         model.addAttribute("profile", person.profile());
         model.addAttribute("hasDetails", !person.profile().equals(Profile.empty()));
 
         // What is already started comes before what is still to do.
         model.addAttribute("openTasks", Stream.of(TaskStatus.IN_PROGRESS, TaskStatus.TODO)
-                .flatMap(status -> newest(me, EntryType.TASK, status, TASKS_ON_OVERVIEW).stream())
-                .limit(TASKS_ON_OVERVIEW).toList());
-        Map<Tab, List<EntryCard>> latest = new EnumMap<>(Tab.class);
-        for (Tab tab : Tab.values()) {
-            if (tab != Tab.TASKS) {
-                latest.put(tab, newest(me, tab.getType(), null, LATEST_ON_OVERVIEW));
-            }
-        }
-        model.addAttribute("latest", latest);
+                .flatMap(status -> entries.list(me, new EntryQuery(EntryType.TASK, status, 0, TASKS_ON_OVERVIEW)).stream())
+                .limit(TASKS_ON_OVERVIEW).map(EntryCard::from).toList());
+        model.addAttribute("show", show);
+        model.addAttribute("recent", entries.recentActivity(me, show, ACTIVITY_ON_OVERVIEW).stream()
+                .map(EntryCard::from).toList());
 
-        LocalDate today = LocalDate.now();
-        model.addAttribute("activity", ActivityCalendar.of(entries.countByDay(me), today));
-        addCounts(me, model);
+        LocalDateTime now = LocalDateTime.now();
+        model.addAttribute("greeting", greeting(now.getHour()));
+        model.addAttribute("today", now.toLocalDate());
+        model.addAttribute("calendar", ActivityCalendar.of(entries.countByDay(me), now.toLocalDate()));
+        addMenu(me, model);
 
-        model.addAttribute("connected", connections.isConnected(me));
         model.addAttribute("mcpUrl", mcpUrl);
         return "dashboard";
+    }
+
+    static String greeting(int hour) {
+        return hour < 5 || hour >= 17 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon";
     }
 
     /** One tab: all entries of one type, in pages. Spring picks this method when the address has a type. */
@@ -116,7 +114,7 @@ public class DashboardController {
         model.addAttribute("page", slice.getNumber());
         model.addAttribute("hasMore", slice.hasNext());
         model.addAttribute("entries", slice.stream().map(EntryCard::from).toList());
-        addCounts(me, model);
+        addMenu(me, model);
         return "entries";
     }
 
@@ -182,7 +180,7 @@ public class DashboardController {
         model.addAttribute("id", id);
         model.addAttribute("form", EntryForm.from(entry));
         model.addAttribute("formTab", Tab.of(entry.getType()));
-        addCounts(currentUser.id(), model);
+        addMenu(currentUser.id(), model);
         return "entry-form";
     }
 
@@ -216,7 +214,7 @@ public class DashboardController {
         model.addAttribute("id", id);
         model.addAttribute("error", problem instanceof ConstraintViolationException invalid
                 ? GlobalExceptionHandler.describe(invalid) : problem.getMessage());
-        addCounts(currentUser.id(), model);
+        addMenu(currentUser.id(), model);
         response.setStatus(HttpStatus.BAD_REQUEST.value());
         return "entry-form";
     }
@@ -244,8 +242,13 @@ public class DashboardController {
         return new ModelAndView("problem", Map.of("message", message), status);
     }
 
-    /** The numbers in the menu. For tasks only the open ones count, because those still need work. */
-    private void addCounts(Long userId, Model model) {
+    /**
+     * What the menu shows on every page: the name, Claude's state and a number per tab.
+     * For tasks only the open ones count, because those still need work.
+     */
+    private void addMenu(Long userId, Model model) {
+        model.addAttribute("name", profiles.get(userId).name());
+        model.addAttribute("connected", connections.isConnected(userId));
         Map<String, Long> counts = new HashMap<>();
         for (TypeCount each : entries.countByType(userId)) {
             if (each.status() != TaskStatus.DONE) {
@@ -253,9 +256,5 @@ public class DashboardController {
             }
         }
         model.addAttribute("counts", counts);
-    }
-
-    private List<EntryCard> newest(Long userId, EntryType type, TaskStatus status, int count) {
-        return entries.list(userId, new EntryQuery(type, status, 0, count)).stream().map(EntryCard::from).toList();
     }
 }

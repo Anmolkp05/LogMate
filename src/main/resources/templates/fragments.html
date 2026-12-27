@@ -24,10 +24,21 @@
             <span class="count" th:if="${counts.get(t.name()) != null}" th:text="${counts.get(t.name())}">3</span>
         </a>
     </nav>
-    <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
-    <form th:action="@{/logout}" method="post">
-        <button class="quiet" type="submit"><svg th:replace="~{fragments :: icon('logout')}"></svg>Log out</button>
-    </form>
+    <div class="side-foot">
+        <div class="person">
+            <span class="initial" aria-hidden="true" th:text="${#strings.substring(name, 0, 1)}">A</span>
+            <b th:text="${name}">Anmol</b>
+            <!-- th:action (not action) makes Thymeleaf add the hidden CSRF token. -->
+            <form th:action="@{/logout}" method="post">
+                <button type="submit"><svg th:replace="~{fragments :: icon('logout')}"></svg>Log out</button>
+            </form>
+        </div>
+        <a class="link-state" href="/dashboard#claude">
+            <span class="chip ai"><svg th:replace="~{fragments :: icon('ai')}"></svg></span>
+            <span><b>Claude</b> <small th:text="${connected ? 'Connected' : 'Not connected'}">Connected</small></span>
+            <i class="dot" th:classappend="${connected ? 'on' : ''}"></i>
+        </a>
+    </div>
 </header>
 
 <!-- Only a tab has these. They bring the person back to the same tab and page. -->
@@ -46,34 +57,64 @@
 <!-- The fields that adding and editing share. f = an EntryForm, or null for an empty form. -->
 <div class="fields" th:fragment="fields(f)">
     <label class="wide">Details <textarea name="description" rows="4" maxlength="5000" th:text="${f?.description}"></textarea></label>
+    <th:block th:replace="~{fragments :: more(${f})}"></th:block>
+</div>
+
+<th:block th:fragment="more(f)">
     <label>Tags <input name="tags" placeholder="java, dsa" maxlength="800" th:value="${f?.tags}"></label>
     <label>Link <input name="link" type="url" placeholder="https://" maxlength="500" th:value="${f?.link}"></label>
     <label>Date <input name="date" type="date" th:value="${f?.date}"></label>
-</div>
+</th:block>
 
-<!-- Add an entry by hand. On a tab the type is known, on the overview (t = null) the person picks it. -->
-<details class="panel adder" th:fragment="add(t)">
-    <summary><svg th:replace="~{fragments :: icon('plus')}"></svg><span th:text="${t == null ? 'What did you do today?' : 'Add to ' + #strings.toLowerCase(t.label)}">What did you do today?</span></summary>
+<!-- Add an entry by hand on the overview. The person picks the type. -->
+<section class="box quick" th:fragment="quick">
+    <h2>What did you do today?</h2>
     <form class="add" th:action="@{/dashboard/entries}" method="post">
-        <div class="line">
-            <input name="title" aria-label="Title" required maxlength="200" autocomplete="off" th:placeholder="${t == null ? 'Solved my first hard graph problem' : t.sample}">
-            <button class="sun" type="submit">Add</button>
+        <div class="write">
+            <input name="title" aria-label="Title" required maxlength="200" autocomplete="off" placeholder="What are you working on?">
+            <textarea name="description" aria-label="Details" rows="3" maxlength="5000" placeholder="Add details, if you want"></textarea>
         </div>
-        <input type="hidden" name="type" th:if="${t}" th:value="${t.type}">
-        <input type="hidden" name="back" th:if="${t}" th:value="${t.type}">
-        <fieldset th:unless="${t}">
-            <legend>Save it as</legend>
-            <label th:each="each, row : ${tabs}" th:class="${each.icon}">
-                <input type="radio" name="type" th:value="${each.type}" th:checked="${row.first}">
-                <span><svg th:replace="~{fragments :: icon(${each.icon})}"></svg><span th:text="${each.one}">Task</span></span>
-            </label>
-        </fieldset>
+        <div class="line">
+            <fieldset>
+                <legend>Save it as</legend>
+                <label th:each="each, row : ${tabs}" th:class="${each.icon}">
+                    <input type="radio" name="type" th:value="${each.type}" th:checked="${row.first}">
+                    <span><svg th:replace="~{fragments :: icon(${each.icon})}"></svg><span th:text="${each.one}">Task</span></span>
+                </label>
+            </fieldset>
+            <button class="primary" type="submit">Add entry</button>
+        </div>
+        <details>
+            <summary>Tags, a link or another date</summary>
+            <div class="fields"><th:block th:replace="~{fragments :: more(null)}"></th:block></div>
+        </details>
+    </form>
+</section>
+
+<!-- The same on a tab, where the type is already known. -->
+<details class="box adder" th:fragment="add(t)">
+    <summary><svg th:replace="~{fragments :: icon('plus')}"></svg><span th:text="|Add to ${#strings.toLowerCase(t.label)}|">Add to tasks</span></summary>
+    <form class="add" th:action="@{/dashboard/entries}" method="post">
+        <input type="hidden" name="type" th:value="${t.type}">
+        <input type="hidden" name="back" th:value="${t.type}">
+        <div class="line">
+            <input name="title" aria-label="Title" required maxlength="200" autocomplete="off" th:placeholder="${t.sample}">
+            <button class="primary" type="submit">Add</button>
+        </div>
         <details>
             <summary>Add details, tags, a link or another date</summary>
             <div th:replace="~{fragments :: fields(null)}"></div>
         </details>
     </form>
 </details>
+
+<!-- Where a person tells Claude about LogMate. -->
+<th:block th:fragment="steps">
+    <p>In Claude, open Settings, then Connectors, add a custom connector and paste this address:</p>
+    <p><code th:text="${mcpUrl}">https://example.com/mcp</code></p>
+    <p>In Claude Code, run these two commands:</p>
+    <p><code th:text="|claude mcp add --transport http logmate ${mcpUrl}|">claude mcp add</code><code>claude mcp login logmate</code></p>
+</th:block>
 
 <!-- Shown once, right after a task was marked done. -->
 <div class="toast" role="status" th:fragment="undo">
@@ -117,14 +158,20 @@
     </div>
 </article>
 
-<!-- One block of the overview: a tab and its newest entries. -->
-<section th:fragment="latest(t, title, list)" th:classappend="${t.icon}">
-    <div class="bar">
-        <h2><span class="chip"><svg th:replace="~{fragments :: icon(${t.icon})}"></svg></span><span th:text="${title}">Projects</span></h2>
-        <a th:href="@{/dashboard(type=${t.type})}" th:attr="aria-label=|See all: ${t.label}|">See all</a>
+<!-- One step of the activity timeline. t = the Tab of its type. Long texts are cut here, the tab shows all of it. -->
+<article class="event" th:fragment="event(e, t)" th:classappend="${t.icon}">
+    <span class="chip" aria-hidden="true"><svg th:replace="~{fragments :: icon(${t.icon})}"></svg></span>
+    <div class="entry-text">
+        <h3 th:text="${e.title}">Title</h3>
+        <p class="meta">
+            <span class="kind" th:text="${e.isDone() ? 'Task done' : t.one}">Diary note</span>
+            <time th:datetime="${e.date}" th:text="${#temporals.format(e.date, 'd MMM yyyy', new java.util.Locale('en'))}">1 Jan 2026</time>
+        </p>
+        <p class="description" th:if="${e.description}" th:text="${e.description}">Details</p>
+        <ul th:unless="${e.highlights.isEmpty()}"><li th:each="h : ${e.highlights}" th:text="${h}">Point</li></ul>
+        <a class="edit" th:href="@{/dashboard/entries/{id}/edit(id=${e.id})}" th:attr="aria-label=|Edit: ${e.title}|">Edit</a>
+        <p class="tags" th:unless="${e.tags.isEmpty()}"><span th:each="tag : ${e.tags}" th:text="${tag}">java</span></p>
     </div>
-    <th:block th:each="e : ${list}"><article th:replace="~{fragments :: entry(${e})}"></article></th:block>
-    <p class="empty" th:if="${list.isEmpty()}">Nothing here yet. Add one yourself, or tell your Claude: <q th:text="${t.example}">add a task</q></p>
-</section>
+</article>
 </body>
 </html>

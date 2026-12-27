@@ -1,6 +1,6 @@
 /*
  * LogMate styles. Everything is served by our own app, so there are no outside requests.
- * The idea: a notebook. The green frame is the cover, the light sheet on it is the page.
+ * The app: white boxes on a quiet page. The login and the small pages: a dark green cover.
  */
 @font-face { font-family: "DM Sans"; src: url("/fonts/dm-sans-var.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: "Literata"; src: url("/fonts/literata-var.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
@@ -10,25 +10,27 @@
     color-scheme: light dark;
     --cover: #12402f; --cover-soft: #1d513d; --cover-line: #2f6450; --on-cover: #ffffff; --on-cover-soft: #bcd6c9;
     --sun: #f7b733;
-    --page: #ffffff; --panel: #f3f6f4; --text: #17211c; --muted: #5a675f; --line: #dde5df; --field: #87958c;
+    --back: #f6f8f7; --page: #ffffff; --panel: #f1f4f2; --text: #17211c; --muted: #5a675f; --line: #dde5df; --field: #87958c;
     --accent: #17694f; --accent-strong: #0f5039; --on-accent: #ffffff; --error: #b3261e;
     --task: #17694f; --task-bg: #dcf0e6;
     --achievement: #8a5600; --achievement-bg: #ffebbd;
     --project: #1d55b3; --project-bg: #dde9fc;
     --learning: #7a3795; --learning-bg: #f1e2f8;
     --diary: #b13a2a; --diary-bg: #fde1db;
+    --day0: #e7ece9; --day1: #b4dcc7; --day2: #74bd9b; --day3: #35906c; --day4: #10533b;
     --serif: "Literata", Georgia, serif;
 }
 @media (prefers-color-scheme: dark) {
     :root {
         --cover: #0c2c20; --cover-soft: #163c2d; --cover-line: #27513f;
-        --page: #131715; --panel: #1c2220; --text: #e8eeea; --muted: #9daba3; --line: #2a332f; --field: #6b7a72;
+        --back: #0f1311; --page: #171c1a; --panel: #212825; --text: #e8eeea; --muted: #9daba3; --line: #2a332f; --field: #6b7a72;
         --accent: #6fcba5; --accent-strong: #8edabb; --on-accent: #0b241a; --error: #ff9c92;
         --task: #6fcba5; --task-bg: #17372a;
         --achievement: #f5c45c; --achievement-bg: #3b2d0d;
         --project: #8db6f8; --project-bg: #1a2d4d;
         --learning: #d6a3ea; --learning-bg: #37213f;
         --diary: #f5a091; --diary-bg: #43211b;
+        --day0: #252c29; --day1: #1f4a39; --day2: #2d7357; --day3: #48a37e; --day4: #86dfb7;
     }
 }
 /* Each type of entry has its own colour. Everything inside reads --ink and --tint. */
@@ -54,7 +56,7 @@ code + code { margin-top: .5rem; }
 .muted { color: var(--muted); font-size: .875rem; }
 .icon { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.side :focus-visible, .hero :focus-visible, .pitch :focus-visible { outline-color: var(--sun); }
+.pitch :focus-visible { outline-color: var(--sun); }
 
 button, .button, .google {
     display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem 1.125rem;
@@ -69,57 +71,93 @@ button:hover, .button:hover { border-color: var(--accent); color: var(--accent);
 .brand { display: flex; align-items: center; gap: .625rem; color: var(--on-cover); font: 600 1.25rem/1 var(--serif); text-decoration: none; }
 .brand img { border-radius: 8px; box-shadow: 0 0 0 1px var(--cover-line); }
 
-/* ---------- The cover: menu and top ---------- */
-.side { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem 0; color: var(--on-cover); }
+/* ---------- The app: menu, top line, boxes ---------- */
+.app { --serif: "DM Sans", system-ui, sans-serif; background: var(--back); }
+.app h1 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); font-weight: 700; }
+.app h2 { font-size: 1.125rem; }
+.side { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem .5rem; background: var(--page); border-bottom: 1px solid var(--line); }
+.side .brand { color: var(--text); font-weight: 700; }
+.side .brand img { box-shadow: none; }
 .side nav { display: flex; gap: .25rem; grid-column: 1 / -1; grid-row: 2; margin-inline: -1rem; padding: .25rem 1rem; overflow-x: auto; scrollbar-width: none; }
-.side nav a { display: flex; flex: none; align-items: center; gap: .625rem; min-height: 44px; padding: .5rem .875rem; border-radius: 10px; color: var(--on-cover-soft); font-weight: 500; text-decoration: none; transition: background .15s, color .15s; }
+.side nav a { display: flex; flex: none; align-items: center; gap: .75rem; min-height: 44px; padding: .5rem .875rem; border-radius: 10px; color: var(--text); font-weight: 500; text-decoration: none; transition: background .15s, color .15s; }
 .side nav a:focus-visible { outline-offset: -3px; }
-.side nav a:hover { background: var(--cover-soft); color: var(--on-cover); }
-.side nav a[aria-current] { background: var(--sun); color: #2b1d00; font-weight: 600; }
-.count { margin-left: auto; font-size: .875rem; font-variant-numeric: tabular-nums; }
-.quiet, .quiet:hover { border-color: transparent; background: none; color: var(--on-cover-soft); font-weight: 500; }
-.quiet:hover { color: var(--on-cover); }
+.side nav .icon { color: var(--muted); }
+.side nav a:hover { background: var(--panel); }
+.side nav a[aria-current], .side nav a[aria-current] .icon { background: var(--accent); color: var(--on-accent); }
+.side nav a[aria-current] { font-weight: 600; }
+.count { min-width: 1.625rem; margin-left: auto; padding: .0625rem .5rem; border-radius: 99px; background: var(--panel); color: var(--text); font-size: .8125rem; text-align: center; font-variant-numeric: tabular-nums; }
+/* On a phone only Log out fits next to the name of the app. */
+.initial, .person b, .link-state { display: none; }
+.initial { place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--task-bg); color: var(--task); font-weight: 700; text-transform: uppercase; }
+.dot { flex: none; width: 10px; height: 10px; margin-left: auto; border-radius: 50%; background: var(--field); }
+.dot.on { background: var(--day3); box-shadow: 0 0 0 4px var(--task-bg); }
 
-.hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: 1.5rem 1rem 1.75rem; color: var(--on-cover); }
-.headline { margin-top: .375rem; color: var(--on-cover-soft); }
-.today { display: flex; align-items: center; gap: .75rem; margin-top: 1.25rem; font-size: 1.125rem; }
-.today b { color: var(--sun); font: 600 2.75rem/1 var(--serif); }
-.filters { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: var(--cover-soft); border-radius: 12px; }
-.filters a { display: flex; align-items: center; min-height: 40px; padding: .25rem .75rem; border-radius: 9px; color: var(--on-cover-soft); font-weight: 500; text-decoration: none; }
-.filters a:hover { color: var(--on-cover); }
+.hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1.5rem 1rem 0; }
+.app .hero h1 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; }
+.hero h1 + p { margin-top: .375rem; }
+.pill { padding: .25rem .875rem; border-radius: 99px; background: var(--panel); color: var(--muted); font: 500 .875rem/1.5 "DM Sans", system-ui, sans-serif; letter-spacing: 0; }
+.stats { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+.stats li { display: flex; align-items: center; gap: .375rem; min-height: 40px; padding: .25rem .875rem .25rem .625rem; border: 1px solid var(--line); border-radius: 10px; background: var(--page); font-size: .9375rem; }
+.stats .icon { color: var(--accent); }
+.filters { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: var(--panel); border-radius: 12px; }
+.filters a { display: flex; align-items: center; min-height: 40px; padding: .25rem .75rem; border-radius: 9px; color: var(--muted); font-weight: 500; text-decoration: none; }
+.filters a:hover { color: var(--text); }
 .filters a[aria-current] { background: var(--page); color: var(--text); font-weight: 600; }
 
-/* The activity calendar. More entries on a day make a brighter square. */
+/* The activity calendar. More entries on a day make a stronger square. */
 figure { margin: 0; }
-.hero figure { width: 100%; max-width: 30rem; }
-.calendar { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: 3px; }
-.week { display: grid; gap: 3px; }
-.month { height: 1.25rem; overflow: visible; color: var(--on-cover-soft); font-size: .8125rem; line-height: 1; white-space: nowrap; }
+.calendar { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: 2px; }
+.week { display: grid; gap: 2px; }
+.month { height: 1.25rem; overflow: visible; color: var(--muted); font-size: .8125rem; line-height: 1; white-space: nowrap; }
 .calendar i { aspect-ratio: 1; }
-.calendar i, .scale i { border-radius: 3px; background: var(--cover-soft); }
+.calendar i, .scale i { border-radius: 3px; background: var(--day0); }
 .scale i { width: 12px; height: 12px; }
-i.l1 { background: #7a6a2e; }
-i.l2 { background: #a5842f; }
-i.l3 { background: #d09e31; }
-i.l4 { background: var(--sun); }
-i.l0 { background: var(--cover-soft); }
-figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin-top: .75rem; color: var(--on-cover-soft); font-size: .875rem; }
-figcaption b { color: var(--on-cover); }
+i.l1 { background: var(--day1) !important; }
+i.l2 { background: var(--day2) !important; }
+i.l3 { background: var(--day3) !important; }
+i.l4 { background: var(--day4) !important; }
+figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin-top: .75rem; color: var(--muted); font-size: .875rem; }
+figcaption b { color: var(--text); }
 .scale { display: flex; align-items: center; gap: 3px; }
 
-/* ---------- The page: everything a person reads ---------- */
-.sheet { display: grid; align-content: start; gap: 2rem; padding: 1.75rem 1rem 3rem; background: var(--page); border-radius: 24px 24px 0 0; }
-.columns, .columns > div { display: grid; align-content: start; gap: 2.25rem; }
-.panel { padding: 1.25rem; background: var(--panel); border-radius: 16px; }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
+.sheet { display: grid; align-content: start; gap: 1.25rem; padding: 1.25rem 1rem 3rem; }
+.columns { display: flex; flex-direction: column; gap: 1.25rem; }
+.columns > div { display: contents; }
+.activity { order: 1; }
+.days, .details { order: 2; }
+.box { padding: 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--page); }
+.box > h2 { margin-bottom: 1rem; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin-bottom: .75rem; }
 .bar h2 { display: flex; align-items: center; gap: .75rem; }
-.bar a { padding-block: .5rem; font-size: .9375rem; font-weight: 500; }
+.bar a { margin-block: -.5rem; padding-block: .5rem; font-size: .9375rem; font-weight: 500; }
+.wide.button, button.wide { width: 100%; }
 .chip { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 10px; background: var(--tint); color: var(--ink); }
 .chip.big { width: 3.5rem; height: 3.5rem; border-radius: 16px; }
 .chip.big .icon { width: 1.75rem; height: 1.75rem; }
 
+/* Claude's box: the state, one button, and the steps folded away. */
+.claude { display: grid; gap: .875rem; border-top: 3px solid var(--accent); }
+.claude .bar { gap: .25rem .5rem; margin: 0; }
+.claude h2 { gap: .625rem; font-size: 1.0625rem; }
+.claude form { margin: 0; }
+.claude summary { width: fit-content; color: var(--accent); font-size: .9375rem; }
+.nothing { display: grid; justify-items: center; gap: .5rem; padding: 1rem; color: var(--muted); }
+.nothing .icon { width: 2.5rem; height: 2.5rem; padding: .5rem; border-radius: 50%; background: var(--task-bg); color: var(--task); }
+
+/* The timeline: a line runs behind the chips and stops at the last one. */
+.activity .filters { margin-bottom: 1.25rem; }
+.event { position: relative; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 1rem; padding-bottom: 1.75rem; }
+.event:last-child { padding-bottom: .5rem; }
+.event:not(:last-child)::before { content: ""; position: absolute; top: 2.25rem; bottom: 0; left: calc(1.125rem - 1px); width: 2px; background: var(--line); }
+.kind { color: var(--ink); font-weight: 600; }
+.event .description, .tasks .description { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.event ul { color: var(--muted); }
+.activity > .button { margin-top: 1rem; }
+
 .entry { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: .25rem .75rem; padding: 1rem 0; border-top: 1px solid var(--line); }
 .bar + .entry, .list .entry:first-child { border-top: 0; }
+.list .entry:first-child { padding-top: .375rem; }
+.tasks .entry:last-child, .list .entry:last-child { padding-bottom: 0; }
 .entry-text { display: grid; align-content: start; gap: .5rem; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; color: var(--muted); font-size: .875rem; }
 .description { max-width: 68ch; color: var(--muted); white-space: pre-line; }
@@ -147,17 +185,10 @@ figcaption b { color: var(--on-cover); }
 .empty q { color: var(--text); font-family: var(--serif); }
 .empty { overflow-wrap: anywhere; }
 .badge { display: inline-flex; align-items: center; gap: .375rem; padding: .125rem .625rem; border-radius: 99px; background: var(--task-bg); color: var(--task); font: 600 .8125rem/1.5 "DM Sans", system-ui, sans-serif; vertical-align: middle; }
+.badge.off { background: var(--panel); color: var(--muted); }
 .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .danger, .danger:hover { color: var(--error); }
 .danger:hover { border-color: var(--error); }
-.connected { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.connected > div { flex: 1 1 14rem; }
-.connect > summary { display: flex; align-items: center; gap: 1rem; list-style: none; }
-.connect > summary::-webkit-details-marker { display: none; }
-.connect > summary > span:not(.chip) { flex: 1; }
-.connect > summary small { display: block; color: var(--muted); font: 400 .875rem/1.5 "DM Sans", system-ui, sans-serif; }
-.connect > summary > .icon { color: var(--accent); }
-.connect[open] > summary > .icon { transform: rotate(45deg); }
 .toast { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .625rem .625rem .625rem 1.125rem; border-radius: 14px; background: var(--task-bg); color: var(--task); animation: arrive .3s ease-out; }
 .toast p { flex: 1; color: var(--text); overflow-wrap: anywhere; }
 @keyframes arrive { from { opacity: 0; transform: translateY(-8px); } }
@@ -172,21 +203,29 @@ dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 dd span { display: block; }
 
-@media (max-width: 59.99rem) {
-    .app, .app main { display: flex; flex-direction: column; }
-    .app main, .sheet { flex: 1; }
-}
+.app main { max-width: 90rem; }
 @media (min-width: 60rem) {
-    .app { display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
-    .side { position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2rem; height: 100vh; padding: 1.75rem 1rem 1rem; overflow-y: auto; }
-    .side .brand { padding-left: .75rem; }
+    .app { display: grid; grid-template-columns: 16rem minmax(0, 1fr); }
+    .side { position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; gap: 1.75rem; height: 100vh; padding: 1.5rem 1rem 1rem; border: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+    .side .brand { padding-left: .5rem; }
     .side nav { flex-direction: column; margin: 0; padding: 0; overflow: visible; }
-    .side form { margin-top: auto; }
-    .side .quiet { justify-content: flex-start; width: 100%; padding-inline: .875rem; }
-    main { display: flex; flex-direction: column; }
-    .hero { padding: 2.25rem 3rem 2.25rem 2.5rem; }
-    .sheet { flex: 1; padding: 2.5rem 3rem 4rem 2.5rem; border-radius: 28px 0 0 0; }
-    .columns { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 3.5rem; }
+    .side-foot { display: grid; gap: .75rem; margin-top: auto; }
+    .person { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 12px; }
+    .person b { display: block; overflow-wrap: anywhere; }
+    .initial { display: grid; }
+    .person form { grid-column: 1 / -1; }
+    .person button { width: 100%; }
+    .link-state { display: flex; align-items: center; gap: .75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; transition: border-color .15s; }
+    .link-state:hover { border-color: var(--accent); }
+    .link-state b, .link-state small { display: block; line-height: 1.35; }
+    .link-state small { color: var(--muted); font-size: .8125rem; }
+    .hero { padding: 2rem 2rem 0; }
+    .sheet { padding: 1.5rem 2rem 3rem; }
+}
+/* Two columns only where both get enough room next to the menu. */
+@media (min-width: 72rem) {
+    .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr); align-items: start; }
+    .columns > div { display: grid; gap: 1.25rem; }
 }
 
 /* ---------- Forms: add and edit by hand ---------- */
@@ -198,7 +237,18 @@ label { font-weight: 500; }
 .fields label, .edit-form label { display: grid; gap: .375rem; }
 .buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
 .error { padding: .875rem 1rem; border: 1px solid var(--error); border-radius: 12px; background: var(--page); color: var(--error); font-weight: 500; overflow-wrap: anywhere; }
-/* Closed, adding is one quiet line. Opened, the same box holds the form. */
+/* The big add box of the overview: title and details look like one sheet of paper. */
+.quick .add { padding: 0; }
+.write { border: 1px solid var(--field); border-radius: 12px; }
+.write:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.write input, .write textarea { display: block; border: 0; background: none; outline: 0; }
+.write input { min-height: 52px; font-size: 1.0625rem; font-weight: 500; }
+.quick .line { align-items: center; }
+.quick fieldset { gap: .375rem; }
+.quick fieldset label > span { gap: .25rem; padding: .25rem .6875rem .25rem .5rem; font-size: .875rem; }
+.quick fieldset .icon { width: 1.125rem; height: 1.125rem; }
+@media (max-width: 39.99rem) { .quick .line { grid-template-columns: minmax(0, 1fr); } }
+/* On a tab, adding is one quiet line. Opened, the same box holds the form. */
 .adder { padding: 0; }
 .adder > summary { display: flex; align-items: center; gap: .75rem; min-height: 56px; padding: .5rem 1.25rem; border-radius: 16px; color: var(--muted); font: 500 1rem/1.5 "DM Sans", system-ui, sans-serif; list-style: none; transition: color .15s; }
 .adder > summary::-webkit-details-marker { display: none; }
@@ -208,8 +258,6 @@ label { font-weight: 500; }
 .adder[open] > summary .icon { transform: rotate(45deg); }
 .add { display: grid; gap: .875rem; margin: 0; padding: 0 1.25rem 1.25rem; }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .625rem; }
-.sun { border-color: transparent; background: var(--sun); color: #2b1d00; }
-.sun:hover { border-color: transparent; background: #ffc957; color: #2b1d00; }
 .add details { border: 0; }
 .add summary { width: fit-content; color: var(--muted); font: 500 .9375rem/1.5 "DM Sans", system-ui, sans-serif; }
 .add summary:hover { color: var(--accent); }
