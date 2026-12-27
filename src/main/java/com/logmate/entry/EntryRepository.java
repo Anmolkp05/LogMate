@@ -39,6 +39,15 @@ public interface EntryRepository extends Repository<Entry, Long> {
             ORDER BY e.entryDate DESC, e.id DESC""")
     Slice<Entry> findByUserId(Long userId, EntryType type, TaskStatus status, Pageable page);
 
+    /** The newest entries that are not an open task. A null type means "any". Same order as above. */
+    @Query("""
+            SELECT e FROM Entry e
+            WHERE e.user.id = :userId
+              AND (:type IS NULL OR e.type = :type)
+              AND (e.type <> com.logmate.entry.EntryType.TASK OR e.status = com.logmate.entry.TaskStatus.DONE)
+            ORDER BY e.entryDate DESC, e.id DESC""")
+    List<Entry> findActivityByUserId(Long userId, EntryType type, Pageable page);
+
     long countByUserId(Long userId);
 
     @Query("""

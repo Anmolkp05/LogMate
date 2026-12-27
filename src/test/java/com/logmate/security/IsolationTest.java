@@ -164,7 +164,7 @@ class IsolationTest extends IntegrationTest {
     // ---------- Door 3: the dashboard ----------
 
     @ParameterizedTest(name = "{0} shows only my entries")
-    @ValueSource(strings = {"/dashboard", "/dashboard?type=TASK", "/dashboard?type=TASK&status=TODO", "/dashboard?type=TASK&page=1"})
+    @ValueSource(strings = {"/dashboard", "/dashboard?show=TASK", "/dashboard?type=TASK", "/dashboard?type=TASK&status=TODO", "/dashboard?type=TASK&page=1"})
     void dashboardShowsOnlyMyEntries(String path) throws Exception {
         String page = call(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 

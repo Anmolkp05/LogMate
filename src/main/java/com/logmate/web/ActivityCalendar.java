@@ -15,12 +15,13 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * The grid of small squares at the top of the overview: one column per week, one square per day.
+ * The grid of small squares on the overview: one column per week, one square per day.
  * It ends with the whole current week, so tasks planned for tomorrow already show.
  *
+ * today = the number of entries of today.
  * streak = how many days in a row have an entry. A day without one yet does not break it until it is over.
  */
-record ActivityCalendar(List<Week> weeks, long total, int streak) {
+record ActivityCalendar(List<Week> weeks, long total, long today, int streak) {
 
     static final int WEEKS = 26;
 
@@ -48,7 +49,7 @@ record ActivityCalendar(List<Week> weeks, long total, int streak) {
             weeks.add(new Week(monthStartingIn(days), days));
         }
         long total = weeks.stream().flatMap(week -> week.days().stream()).mapToLong(Day::count).sum();
-        return new ActivityCalendar(weeks, total, streak(perDay.keySet(), today));
+        return new ActivityCalendar(weeks, total, perDay.getOrDefault(today, 0L), streak(perDay.keySet(), today));
     }
 
     private static int streak(Set<LocalDate> days, LocalDate today) {

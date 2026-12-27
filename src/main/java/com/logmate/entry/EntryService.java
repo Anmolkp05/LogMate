@@ -60,6 +60,12 @@ public class EntryService {
                 PageRequest.of(query.page(), query.size()));
     }
 
+    /** What happened lately: like list(), but without the tasks that are still open. */
+    @Transactional(readOnly = true)
+    public List<Entry> recentActivity(Long userId, EntryType type, int count) {
+        return entries.findActivityByUserId(userId, type, PageRequest.of(0, count));
+    }
+
     @Transactional(readOnly = true)
     public Entry get(Long userId, Long id) {
         return entries.findByIdAndUserId(id, userId)
