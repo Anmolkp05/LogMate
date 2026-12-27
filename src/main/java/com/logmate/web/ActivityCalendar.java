@@ -20,7 +20,7 @@ import java.util.stream.IntStream;
  *
  * streak = how many days in a row have an entry. A day without one yet does not break it until it is over.
  */
-record ActivityCalendar(List<Week> weeks, long total, long today, int streak) {
+record ActivityCalendar(List<Week> weeks, long total, int streak) {
 
     static final int WEEKS = 26;
 
@@ -48,7 +48,7 @@ record ActivityCalendar(List<Week> weeks, long total, long today, int streak) {
             weeks.add(new Week(monthStartingIn(days), days));
         }
         long total = weeks.stream().flatMap(week -> week.days().stream()).mapToLong(Day::count).sum();
-        return new ActivityCalendar(weeks, total, perDay.getOrDefault(today, 0L), streak(perDay.keySet(), today));
+        return new ActivityCalendar(weeks, total, streak(perDay.keySet(), today));
     }
 
     private static int streak(Set<LocalDate> days, LocalDate today) {
