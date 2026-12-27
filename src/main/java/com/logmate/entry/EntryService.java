@@ -12,6 +12,7 @@ import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -32,12 +33,20 @@ public class EntryService {
     /** Per person. The free database holds 1 GB for everybody together. */
     static final int MAX_ENTRIES = 5000;
 
+    /**
+     * Letters in "extra" when it is written as JSON. It is free-form, so without this limit one entry
+     * could fill the database. The links and bullet points from Claude need about 5,500 at most.
+     */
+    static final int MAX_EXTRA_LENGTH = 10_000;
+
     private final EntryRepository entries;
     private final UserService userService;
+    private final JsonMapper json;
 
-    public EntryService(EntryRepository entries, UserService userService) {
+    public EntryService(EntryRepository entries, UserService userService, JsonMapper json) {
         this.entries = entries;
         this.userService = userService;
+        this.json = json;
     }
 
     @Transactional
@@ -106,8 +115,11 @@ public class EntryService {
         entries.delete(get(userId, id));
     }
 
-    /** Copies request fields onto the entity and enforces the task-status rule. */
+    /** Copies request fields onto the entity and enforces the rules for the status and the size of extra. */
     private void apply(Entry entry, EntryRequest req) {
+        if (req.extra() != null && json.writeValueAsString(req.extra()).length() > MAX_EXTRA_LENGTH) {
+            throw new BadRequestException("extra: must be at most " + MAX_EXTRA_LENGTH + " characters long as JSON");
+        }
         if (req.type() == EntryType.TASK) {
             entry.setStatus(req.status() == null ? TaskStatus.TODO : req.status());
         } else if (req.status() != null) {
