@@ -2,7 +2,7 @@
 
 A private diary for everyone. Each person updates their own tasks, achievements, projects, learnings and diary notes by talking to their own Claude, or by hand, and only they can see them.
 
-**Status:** early development, not deployed yet. People can log in with Google and connect their own Claude, which then works only on their entries. The dashboard shows everything they saved.
+**Status:** version 1 is live at [logmate-09kk.onrender.com](https://logmate-09kk.onrender.com). People can log in with Google and connect their own Claude, which then works only on their entries. The dashboard shows everything they saved.
 
 ## Plan for version 1
 
@@ -13,7 +13,7 @@ A private diary for everyone. Each person updates their own tasks, achievements,
 5. Connect each user's Claude through OAuth (done)
 6. Pagination, request limits and the diary entry type (done)
 7. Personal dashboard (done)
-8. Go live
+8. Go live (done)
 
 ## Run it on your laptop
 
@@ -42,7 +42,9 @@ To try the REST API, use `requests.http` or the Postman collection. Both explain
 
 ## Connect Claude
 
-Start LogMate first. Claude Code runs on your laptop, so it can reach `localhost`:
+**Claude on the web, desktop and mobile:** open Customize > Connectors > Add custom connector, and enter `https://logmate-09kk.onrender.com/mcp`. Then press Connect, sign in with Google and press Allow. Claude's Free plan allows one custom connector.
+
+**Claude Code with LogMate on your laptop:** start LogMate first. Claude Code runs on your laptop too, so it can reach `localhost`:
 
 ```bash
 claude mcp add --transport http logmate http://localhost:8080/mcp
@@ -52,7 +54,7 @@ claude                        # then say: "add a task to LogMate: revise binary 
 
 Use `localhost`, not `127.0.0.1`: the address must be exactly the one that LogMate puts in its tokens.
 
-Claude on the web, desktop and mobile connects from Anthropic's servers, which can't reach your laptop. It works after LogMate is deployed: Settings > Connectors > Add custom connector.
+Claude on the web can't use the `localhost` address, because it connects from Anthropic's servers.
 
 How it works: Claude gets an access token for 15 minutes and a refresh token for 30 days. The access token holds your LogMate user id, and every tool reads the user from there. **Disconnect Claude** on your page deletes the refresh token.
 
